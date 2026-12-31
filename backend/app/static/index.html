@@ -546,7 +546,7 @@
       </nav>
       <div class="nav-actions">
         <button class="btn btn-ghost btn-sm" id="btn-header-prefs" onclick="openOnboarding()">Preferences</button>
-        <button class="btn btn-sm" id="btn-header-signin" onclick="openAuthView('login')">Sign In</button>
+        <button class="btn btn-sm" id="btn-header-signin" onclick="openAuthView('direct')">Sign In</button>
         <button class="btn btn-outline btn-sm hidden" id="btn-header-profile" onclick="showView('profile')" style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px;">
           <span id="header-avatar" style="width:22px; height:22px; border-radius:50%; background:#0a0a0a; color:#fff; display:inline-grid; place-items:center; font-size:10px; font-weight:800;">U</span>
           <span id="header-profile-label">Profile</span>
@@ -810,13 +810,29 @@
         <div id="auth-intent-banner" class="intent-banner hidden"></div>
         <div id="auth-error-box" class="auth-error-box hidden" role="alert"></div>
 
-        <!-- Step 1: Enter Email & Request OTP -->
-        <form id="otp-request-form" onsubmit="event.preventDefault(); requestEmailOtp();">
-          <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Login to SkillGap Radar</h3>
-          <p class="muted" style="margin-bottom:14px;">Verify your email with a 6-digit OTP first, then enter your password to login.</p>
+        <!-- Direct Sign In (No OTP needed for returning users) -->
+        <form id="direct-login-form" onsubmit="event.preventDefault(); doDirectLogin();">
+          <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Sign In</h3>
+          <p class="muted" style="margin-bottom:14px;">Already registered? Enter your username or email and password directly.</p>
+          <label class="field">Username or Email</label>
+          <input class="ctrl" id="direct-id" type="text" required autocomplete="username" placeholder="Your username or email" />
+          <label class="field">Password</label>
+          <input class="ctrl" id="direct-pass" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+          <button type="submit" class="btn" style="width:100%; margin-top:20px;">Sign In →</button>
+          <div class="between" style="margin-top:14px; gap:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openOnboarding()">New user? Preferences &amp; Verify</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openAuthView('otp')">Verify via Email OTP</button>
+          </div>
+        </form>
+
+        <!-- Step 1: Enter Email & Request OTP (used after completing Preferences) -->
+        <form id="otp-request-form" class="hidden" onsubmit="event.preventDefault(); requestEmailOtp();">
+          <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Verify Your Email</h3>
+          <p class="muted" style="margin-bottom:14px;">Verify your email with a 6-digit OTP first, then set or enter your password.</p>
           <label class="field">Email Address</label>
           <input class="ctrl" id="auth-email" type="email" required placeholder="you@example.com" />
           <button type="submit" class="btn" style="width:100%; margin-top:20px;" id="btn-send-otp">Send 6-Digit OTP →</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:10px;" onclick="openAuthView('direct')">Already registered? Sign in directly →</button>
         </form>
 
         <!-- Step 2: Enter 6-Digit OTP -->
@@ -1251,7 +1267,7 @@
       if (token && currentUser) {
         showView("careers");
       } else {
-        openAuthView("login", "Verify your email via OTP and sign in to access roles and live opportunities.");
+        openAuthView("direct", "Sign in with your username or email and password to access roles and live opportunities.");
       }
     }
 
@@ -1282,7 +1298,7 @@
         await Promise.all([loadPublicOverview(false), searchPublicJobs(false)]);
         toast("Preferences saved! Showing live opportunities tailored to your choices.");
       } else {
-        openAuthView("login", "Preferences saved! Verify your email with OTP and sign in to unlock your tailored roles and live jobs.");
+        openAuthView("otp", "Preferences saved! Verify your email with OTP to create your account or sign in.");
       }
     }
 
@@ -1344,17 +1360,21 @@
     function requireAuth(intent, bannerText) {
       if (token && currentUser) return true;
       pendingIntent = intent;
-      openAuthView("login", bannerText);
+      openAuthView("direct", bannerText);
       return false;
     }
 
-    // ---- 2-Step Email OTP → Password Auth State ----
+    // ---- Direct Login (returning users) + OTP Verify Flow (after Preferences) ----
     let authEmail = "";
     let otpVerifiedToken = "";
     let authEmailExists = false;
 
-    function openAuthView(_tab = "login", bannerText = "") {
-      resetAuthToEmail();
+    function openAuthView(mode = "direct", bannerText = "") {
+      if (mode === "otp") {
+        resetAuthToEmail();
+      } else {
+        resetAuthToDirect();
+      }
       const b = document.getElementById("auth-intent-banner");
       if (bannerText) {
         b.textContent = bannerText;
@@ -1381,15 +1401,50 @@
       setAuthError("");
     }
 
+    function resetAuthToDirect() {
+      otpVerifiedToken = "";
+      clearAuthError();
+      document.getElementById("auth-step-tag").textContent = "Sign In";
+      document.getElementById("direct-login-form").classList.remove("hidden");
+      document.getElementById("otp-request-form").classList.add("hidden");
+      document.getElementById("otp-verify-form").classList.add("hidden");
+      document.getElementById("login-form").classList.add("hidden");
+      document.getElementById("register-form").classList.add("hidden");
+      document.getElementById("dev-otp-notice").classList.add("hidden");
+    }
+
     function resetAuthToEmail() {
       otpVerifiedToken = "";
       clearAuthError();
       document.getElementById("auth-step-tag").textContent = "Step 1: Verify Email";
+      document.getElementById("direct-login-form").classList.add("hidden");
       document.getElementById("otp-request-form").classList.remove("hidden");
       document.getElementById("otp-verify-form").classList.add("hidden");
       document.getElementById("login-form").classList.add("hidden");
       document.getElementById("register-form").classList.add("hidden");
       document.getElementById("dev-otp-notice").classList.add("hidden");
+    }
+
+    async function doDirectLogin() {
+      clearAuthError();
+      const identifier = document.getElementById("direct-id").value.trim();
+      const password = document.getElementById("direct-pass").value;
+      if (!identifier || !password) {
+        setAuthError("Please enter your username/email and password.");
+        return toast("Please enter your username/email and password.", true);
+      }
+      try {
+        const res = await api("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: identifier, password }),
+        });
+        token = res.access_token;
+        localStorage.setItem("sg_token", token);
+        await afterSignedIn();
+      } catch (e) {
+        setAuthError(e.message);
+        toast(e.message, true);
+      }
     }
 
     function prefillEmailOtp(email) {
@@ -2582,7 +2637,7 @@
           showView("onboarding");
           await loadOnboardingCatalogues();
         } else {
-          openAuthView("login", "Verify your email via OTP and sign in to access roles and live opportunities.");
+          openAuthView("direct", "Already registered? Sign in with your username or email and password.");
         }
         return;
       }

@@ -510,3 +510,11 @@ def test_duplicate_email_username_and_login_errors(client: TestClient):
     )
     assert wrong_pw.status_code == 401
     assert "incorrect password" in wrong_pw.json()["detail"].lower()
+
+    # Returning user can sign in directly using username (full_name) without OTP
+    username_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": existing_name, "password": s.dev_free_password},
+    )
+    assert username_login.status_code == 200
+    assert username_login.json()["user"]["email"] == s.dev_free_email

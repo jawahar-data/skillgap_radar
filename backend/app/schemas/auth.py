@@ -25,7 +25,7 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=2, max_length=200)
     password: str = Field(min_length=1, max_length=128)
     otp_token: Optional[str] = None
 

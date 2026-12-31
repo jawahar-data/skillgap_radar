@@ -259,17 +259,23 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     settings = get_settings()
-    email = payload.email.lower().strip()
-    if payload.otp_token is not None and not _validate_otp_proof(payload.otp_token, email):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email OTP verification expired or invalid. Please verify your email again.",
-        )
-    user = db.scalar(select(User).where(func.lower(User.email) == email))
+    identifier = payload.email.lower().strip()
+    user = db.scalar(select(User).where(func.lower(User.email) == identifier))
+    if not user:
+        user = db.scalar(select(User).where(func.lower(User.full_name) == identifier))
+
+    if payload.otp_token is not None:
+        expected_email = user.email if user else identifier
+        if not _validate_otp_proof(payload.otp_token, expected_email):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Email OTP verification expired or invalid. Please verify your email again.",
+            )
+
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Account not found for this email address.",
+            detail="Account not found for this username or email.",
         )
     if not verify_password(payload.password, user.password_hash):
         raise HTTPException(
