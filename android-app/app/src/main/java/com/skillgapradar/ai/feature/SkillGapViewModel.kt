@@ -2,6 +2,7 @@ package com.skillgapradar.ai.feature
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.skillgapradar.ai.core.storage.SavedOnboardingPrefs
 import com.skillgapradar.ai.core.storage.SessionStore
 import com.skillgapradar.ai.data.model.*
 import com.skillgapradar.ai.data.repository.SkillGapRepository
@@ -13,23 +14,37 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class OtpAuthStep { REQUEST_EMAIL, ENTER_OTP, EXISTING_PASSWORD, NEW_REGISTER }
+
 data class AppUiState(
     val isCheckingSession: Boolean = true,
     val isAuthenticated: Boolean = false,
-    val onboardingDone: Boolean = false,
+    val onboardingPrefs: SavedOnboardingPrefs = SavedOnboardingPrefs(),
     val isLoading: Boolean = false,
-    val darkMode: Boolean = true,
+    val darkMode: Boolean = false,
     val error: String? = null,
+    val authError: String? = null,
     val infoMessage: String? = null,
     val isOfflineJobs: Boolean = false,
+    // Auth OTP state (for post-preferences new users)
+    val otpStep: OtpAuthStep = OtpAuthStep.REQUEST_EMAIL,
+    val otpEmail: String = "",
+    val otpDevCode: String? = null,
+    val otpVerifiedToken: String? = null,
+    val otpEmailExists: Boolean = false,
+    // Authenticated User
     val me: UserMeResponse? = null,
     val careers: List<CareerRoleDto> = emptyList(),
     val allSkills: List<SkillDto> = emptyList(),
     val mySkills: List<UserSkillDto> = emptyList(),
-    val gapAnalysis: SkillGapAnalysisDto? = null,
     val lastResume: ResumeDto? = null,
-    val jobs: List<JobListingDto> = emptyList(),
+    val lastJdAnalysis: AnalyseDescriptionResponse? = null,
+    // Live Jobs
+    val overview: PublicOverviewDto? = null,
+    val publicJobs: List<PublicJobItemDto> = emptyList(),
+    val selectedJobDetail: JobListingDto? = null,
     val selectedJobMatch: JobMatchDetailDto? = null,
+    // Learning / Roadmap / Assessments / Simulator
     val courses: List<LearningResourceDto> = emptyList(),
     val youtubeResults: YouTubeResponseDto? = null,
     val roadmap: RoadmapDto? = null,
@@ -37,6 +52,7 @@ data class AppUiState(
     val activeAssessment: AssessmentDetailDto? = null,
     val lastAssessmentResult: AssessmentResultDto? = null,
     val simulationResult: SimulatorResponseDto? = null,
+    // Subscriptions & Notifications
     val plans: List<SubscriptionPlanDto> = emptyList(),
     val subscriptionStatus: SubscriptionStatusDto? = null,
     val notificationPrefs: NotificationPrefsDto = NotificationPrefsDto()
@@ -54,15 +70,22 @@ class SkillGapViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val token = sessionStore.getAccessToken()
-            _state.update { it.copy(isCheckingSession = false, isAuthenticated = !token.isNullOrBlank()) }
-            if (!token.isNullOrBlank()) {
-                loadDashboard()
+            val prefs = sessionStore.getOnboardingPrefs()
+            _state.update {
+                it.copy(
+                    isCheckingSession = false,
+                    isAuthenticated = !token.isNullOrBlank(),
+                    onboardingPrefs = prefs
+                )
             }
-            loadPublicCatalogues()
+            loadCatalogues()
+            if (!token.isNullOrBlank()) {
+                refreshSignedInData()
+            }
         }
         viewModelScope.launch {
-            sessionStore.onboardingDoneFlow.collect { done ->
-                _state.update { it.copy(onboardingDone = done) }
+            sessionStore.onboardingPrefsFlow.collect { prefs ->
+                _state.update { it.copy(onboardingPrefs = prefs) }
             }
         }
         viewModelScope.launch {
@@ -73,149 +96,255 @@ class SkillGapViewModel @Inject constructor(
     }
 
     fun clearMessages() = _state.update { it.copy(error = null, infoMessage = null) }
-    fun completeOnboarding() = viewModelScope.launch { sessionStore.setOnboardingDone() }
+    fun clearAuthError() = _state.update { it.copy(authError = null) }
+    fun clearJobModal() = _state.update { it.copy(selectedJobDetail = null, selectedJobMatch = null) }
     fun toggleDarkMode() = viewModelScope.launch { sessionStore.setDarkMode(!_state.value.darkMode) }
 
-    private fun loadPublicCatalogues() = viewModelScope.launch {
+    fun loadCatalogues() = viewModelScope.launch {
         repo.getCareers().onSuccess { list -> _state.update { it.copy(careers = list) } }
         repo.getSkills().onSuccess { list -> _state.update { it.copy(allSkills = list) } }
         repo.getPlans().onSuccess { list -> _state.update { it.copy(plans = list) } }
     }
 
-    fun login(email: String, password: String, onSuccess: () -> Unit) = viewModelScope.launch {
-        _state.update { it.copy(isLoading = true, error = null) }
-        repo.login(email, password)
+    fun saveOnboardingAndProceed(prefs: SavedOnboardingPrefs, onDone: () -> Unit) = viewModelScope.launch {
+        val updated = prefs.copy(done = true)
+        repo.saveOnboardingPrefs(updated)
+        _state.update { it.copy(onboardingPrefs = updated) }
+        resetOtpFlow()
+        if (_state.value.isAuthenticated) {
+            repo.syncPrefsToBackend()
+            refreshSignedInData()
+        }
+        onDone()
+    }
+
+    fun skipOnboarding(onDone: () -> Unit) = viewModelScope.launch {
+        val updated = _state.value.onboardingPrefs.copy(done = true)
+        repo.saveOnboardingPrefs(updated)
+        _state.update { it.copy(onboardingPrefs = updated) }
+        onDone()
+    }
+
+    // ---- Direct Login (no OTP required for returning users) ----
+    fun loginDirect(identifier: String, password: String, onSuccess: () -> Unit) = viewModelScope.launch {
+        _state.update { it.copy(isLoading = true, authError = null) }
+        repo.login(identifier, password, otpToken = null)
             .onSuccess { me ->
-                _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me) }
-                loadDashboard()
+                _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                refreshSignedInData()
                 onSuccess()
             }
             .onFailure { e ->
-                _state.update { it.copy(isLoading = false, error = e.message ?: "Login failed") }
+                _state.update { it.copy(isLoading = false, authError = e.message ?: "Sign in failed.") }
             }
     }
 
-    fun register(fullName: String, email: String, password: String, confirm: String, onSuccess: (String?) -> Unit) =
+    // ---- Post-Preferences OTP Flow ----
+    fun resetOtpFlow() = _state.update {
+        it.copy(otpStep = OtpAuthStep.REQUEST_EMAIL, otpDevCode = null, otpVerifiedToken = null, authError = null)
+    }
+
+    fun requestOtp(email: String) = viewModelScope.launch {
+        _state.update { it.copy(isLoading = true, authError = null, otpEmail = email.trim()) }
+        repo.requestOtp(email)
+            .onSuccess { res ->
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        otpStep = OtpAuthStep.ENTER_OTP,
+                        otpEmailExists = res.emailExists,
+                        otpDevCode = res.devOtp,
+                        infoMessage = res.message
+                    )
+                }
+            }
+            .onFailure { e ->
+                _state.update { it.copy(isLoading = false, authError = e.message ?: "Could not send OTP.") }
+            }
+    }
+
+    fun verifyOtp(otp: String) = viewModelScope.launch {
+        val email = _state.value.otpEmail
+        _state.update { it.copy(isLoading = true, authError = null) }
+        repo.verifyOtp(email, otp)
+            .onSuccess { res ->
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        otpVerifiedToken = res.otpVerifiedToken,
+                        otpEmailExists = res.emailExists,
+                        otpStep = if (res.emailExists) OtpAuthStep.EXISTING_PASSWORD else OtpAuthStep.NEW_REGISTER
+                    )
+                }
+            }
+            .onFailure { e ->
+                _state.update { it.copy(isLoading = false, authError = e.message ?: "Invalid OTP code.") }
+            }
+    }
+
+    fun completeOtpLogin(password: String, onSuccess: () -> Unit) = viewModelScope.launch {
+        val st = _state.value
+        _state.update { it.copy(isLoading = true, authError = null) }
+        repo.login(st.otpEmail, password, st.otpVerifiedToken)
+            .onSuccess { me ->
+                _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                refreshSignedInData()
+                onSuccess()
+            }
+            .onFailure { e ->
+                _state.update { it.copy(isLoading = false, authError = e.message ?: "Login failed.") }
+            }
+    }
+
+    fun completeOtpRegister(fullName: String, password: String, confirm: String, onSuccess: () -> Unit) =
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            repo.register(fullName, email, password, confirm)
-                .onSuccess { tokens ->
-                    _state.update { it.copy(isLoading = false, isAuthenticated = true) }
-                    loadDashboard()
-                    onSuccess(tokens.devVerificationToken)
+            if (password != confirm) {
+                _state.update { it.copy(authError = "Passwords do not match.") }
+                return@launch
+            }
+            val st = _state.value
+            _state.update { it.copy(isLoading = true, authError = null) }
+            repo.register(fullName, st.otpEmail, password, confirm, st.otpVerifiedToken)
+                .onSuccess { me ->
+                    _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                    refreshSignedInData()
+                    onSuccess()
                 }
                 .onFailure { e ->
-                    _state.update { it.copy(isLoading = false, error = e.message ?: "Registration failed") }
+                    _state.update { it.copy(isLoading = false, authError = e.message ?: "Registration failed.") }
                 }
         }
 
     fun forgotPassword(email: String) = viewModelScope.launch {
-        _state.update { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, authError = null) }
         repo.forgotPassword(email)
             .onSuccess { res -> _state.update { it.copy(isLoading = false, infoMessage = res.message) } }
-            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
-    }
-
-    fun verifyEmail(token: String) = viewModelScope.launch {
-        repo.verifyEmail(token)
-            .onSuccess { res ->
-                _state.update { it.copy(infoMessage = res.message) }
-                loadDashboard()
-            }
-            .onFailure { e -> _state.update { it.copy(error = e.message) } }
+            .onFailure { e -> _state.update { it.copy(isLoading = false, authError = e.message) } }
     }
 
     fun logout(onDone: () -> Unit) = viewModelScope.launch {
         repo.logout()
-        _state.update { AppUiState(isCheckingSession = false, onboardingDone = it.onboardingDone, darkMode = it.darkMode) }
-        loadPublicCatalogues()
+        _state.update {
+            AppUiState(
+                isCheckingSession = false,
+                onboardingPrefs = it.onboardingPrefs,
+                darkMode = it.darkMode,
+                careers = it.careers,
+                allSkills = it.allSkills,
+                plans = it.plans
+            )
+        }
         onDone()
     }
 
-    fun loadDashboard() = viewModelScope.launch {
+    // ---- Authenticated Data Loading ----
+    fun refreshSignedInData() = viewModelScope.launch {
         _state.update { it.copy(isLoading = true, error = null) }
-        repo.getMe().onSuccess { me -> _state.update { it.copy(me = me) } }
-        repo.getCareers().onSuccess { c -> _state.update { it.copy(careers = c) } }
+        repo.getMe()
+            .onSuccess { me -> _state.update { it.copy(me = me) } }
+            .onFailure { e ->
+                if (e.message?.contains("401") == true || e.message?.contains("expired", ignoreCase = true) == true) {
+                    logout {}
+                    return@launch
+                }
+            }
         repo.getMySkills().onSuccess { s -> _state.update { it.copy(mySkills = s) } }
-        repo.analyseSkills().onSuccess { g -> _state.update { it.copy(gapAnalysis = g) } }
-        repo.getJobs().onSuccess { (list, offline) ->
-            _state.update { it.copy(jobs = list, isOfflineJobs = offline) }
+        repo.getPublicOverview(false).onSuccess { o -> _state.update { it.copy(overview = o) } }
+        repo.getPublicJobs().onSuccess { (items, offline) ->
+            _state.update { it.copy(publicJobs = items, isOfflineJobs = offline) }
         }
         repo.getSubscriptionStatus().onSuccess { st -> _state.update { it.copy(subscriptionStatus = st) } }
         repo.getNotificationPrefs().onSuccess { p -> _state.update { it.copy(notificationPrefs = p) } }
+        if (_state.value.me?.user?.isPremium == true) {
+            loadLearningData()
+        }
         _state.update { it.copy(isLoading = false) }
     }
 
-    fun selectCareerRole(roleId: String) = viewModelScope.launch {
-        _state.update { it.copy(isLoading = true) }
-        repo.updateMe(UserUpdateRequest(targetRoleId = roleId))
-            .onSuccess { me ->
-                _state.update { it.copy(me = me, infoMessage = "Target role updated!") }
-                repo.analyseSkills(roleId).onSuccess { g -> _state.update { it.copy(gapAnalysis = g) } }
+    fun searchPublicJobs(
+        query: String?,
+        employmentType: String?,
+        isRemote: Boolean?,
+        verifiedOnly: Boolean,
+        refresh: Boolean = false
+    ) = viewModelScope.launch {
+        _state.update { it.copy(isLoading = true, error = null) }
+        repo.getPublicJobs(query?.ifBlank { null }, employmentType?.ifBlank { null }, isRemote, verifiedOnly, refresh)
+            .onSuccess { (list, offline) ->
+                _state.update { it.copy(publicJobs = list, isOfflineJobs = offline, isLoading = false) }
+                if (refresh) repo.getPublicOverview(false).onSuccess { o -> _state.update { it.copy(overview = o) } }
+            }
+            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
+    }
+
+    fun openJobDetail(jobId: String) = viewModelScope.launch {
+        _state.update { it.copy(selectedJobDetail = null, selectedJobMatch = null) }
+        repo.getJobDetail(jobId)
+            .onSuccess { detail ->
+                _state.update { it.copy(selectedJobDetail = detail) }
+                if (_state.value.me?.user?.isPremium == true) {
+                    repo.getJobMatch(jobId).onSuccess { m -> _state.update { it.copy(selectedJobMatch = m) } }
+                }
             }
             .onFailure { e -> _state.update { it.copy(error = e.message) } }
-        _state.update { it.copy(isLoading = false) }
     }
 
-    fun updateProfile(education: String, weeklyHours: Int, workMode: String, empType: String, budget: Double) =
-        viewModelScope.launch {
-            repo.updateMe(
-                UserUpdateRequest(
-                    education = education,
-                    weeklyHours = weeklyHours,
-                    workMode = workMode,
-                    employmentType = empType,
-                    learningBudget = budget
-                )
-            ).onSuccess { me ->
-                _state.update { it.copy(me = me, infoMessage = "Profile saved!") }
-            }.onFailure { e -> _state.update { it.copy(error = e.message) } }
+    // ---- Real-Time Job Description Analyzer ----
+    fun analyseDescription(title: String, description: String, onDone: () -> Unit = {}) = viewModelScope.launch {
+        if (description.trim().length < 20) {
+            _state.update { it.copy(error = "Please paste at least 20 characters of a job description.") }
+            return@launch
         }
-
-    fun saveManualSkills(skillMap: Map<String, Int>) = viewModelScope.launch {
-        val items = skillMap.map { (id, prof) -> UserSkillUpsert(id, prof, "manual") }
-        repo.saveSkills(items).onSuccess { saved ->
-            _state.update { it.copy(mySkills = saved, infoMessage = "Skills updated!") }
-            repo.analyseSkills().onSuccess { g -> _state.update { it.copy(gapAnalysis = g) } }
-        }.onFailure { e -> _state.update { it.copy(error = e.message) } }
+        _state.update { it.copy(isLoading = true, error = null) }
+        repo.analyseDescription(title.ifBlank { "Target Position" }, description)
+            .onSuccess { res ->
+                _state.update { it.copy(isLoading = false, lastJdAnalysis = res, infoMessage = "Analysis complete! Personalised roadmap & assessments updated.") }
+                if (_state.value.me?.user?.isPremium == true) loadLearningData()
+                onDone()
+            }
+            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
     }
 
+    // ---- Resume & Skills ----
     fun uploadResume(bytes: ByteArray, filename: String, mimeType: String, consent: Boolean) = viewModelScope.launch {
+        if (!consent) {
+            _state.update { it.copy(error = "Please confirm consent before parsing your resume.") }
+            return@launch
+        }
         _state.update { it.copy(isLoading = true, error = null) }
         repo.uploadResume(bytes, filename, mimeType, consent)
             .onSuccess { res ->
-                _state.update { it.copy(isLoading = false, lastResume = res, infoMessage = "Resume parsed! Review & confirm skills below.") }
+                _state.update { it.copy(isLoading = false, lastResume = res, infoMessage = "Resume parsed! Confirm extracted skills below.") }
             }
-            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message ?: "Resume upload failed") } }
+            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
     }
 
     fun confirmExtractedSkills(resumeId: String, skills: List<Map<String, Any>>) = viewModelScope.launch {
         repo.confirmResumeSkills(resumeId, skills)
             .onSuccess { msg ->
                 _state.update { it.copy(infoMessage = msg.message, lastResume = null) }
-                loadDashboard()
+                refreshSignedInData()
             }
             .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 
-    fun searchJobs(query: String?, employmentType: String?, isRemote: Boolean?) = viewModelScope.launch {
-        _state.update { it.copy(isLoading = true) }
-        repo.getJobs(query, employmentType, isRemote)
-            .onSuccess { (list, offline) -> _state.update { it.copy(jobs = list, isOfflineJobs = offline, isLoading = false) } }
-            .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
+    fun addManualSkill(skillId: String, proficiency: Int) = viewModelScope.launch {
+        repo.saveSkills(listOf(UserSkillUpsert(skillId, proficiency.coerceIn(10, 100), "manual")))
+            .onSuccess { list -> _state.update { it.copy(mySkills = list, infoMessage = "Skill saved!") } }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 
-    fun loadJobMatch(jobId: String) = viewModelScope.launch {
-        _state.update { it.copy(selectedJobMatch = null, error = null) }
-        repo.getJobMatch(jobId)
-            .onSuccess { m -> _state.update { it.copy(selectedJobMatch = m) } }
-            .onFailure { e -> _state.update { it.copy(error = "Premium required for detailed job-match analysis (${e.message}).") } }
+    fun clearAllSkills() = viewModelScope.launch {
+        val list = _state.value.mySkills
+        list.forEach { repo.removeSkill(it.skillId) }
+        _state.update { it.copy(mySkills = emptyList(), infoMessage = "Saved skills cleared.") }
     }
 
-    fun loadPremiumLearning(freeOnly: Boolean? = null) = viewModelScope.launch {
-        repo.getCourses(freeOnly).onSuccess { c -> _state.update { it.copy(courses = c) } }
-        repo.getRoadmap().onSuccess { r -> _state.update { it.copy(roadmap = r) } }
-        repo.getAssessments().onSuccess { a -> _state.update { it.copy(assessments = a) } }
+    // ---- Learning, Roadmap, Assessments & Simulator ----
+    fun loadLearningData() = viewModelScope.launch {
+        repo.getRoadmap().onSuccess { rm -> _state.update { it.copy(roadmap = rm) } }
+        repo.getAssessments(activeOnly = true).onSuccess { list -> _state.update { it.copy(assessments = list) } }
+        repo.getCourses().onSuccess { c -> _state.update { it.copy(courses = c) } }
     }
 
     fun loadYouTube(skill: String) = viewModelScope.launch {
@@ -226,15 +355,28 @@ class SkillGapViewModel @Inject constructor(
     fun generateRoadmap() = viewModelScope.launch {
         _state.update { it.copy(isLoading = true) }
         repo.generateRoadmap(_state.value.me?.profile?.weeklyHours)
-            .onSuccess { r -> _state.update { it.copy(roadmap = r, isLoading = false, infoMessage = "Adaptive roadmap generated!") } }
+            .onSuccess { rm ->
+                _state.update { it.copy(roadmap = rm, isLoading = false, infoMessage = "Roadmap generated!") }
+                loadLearningData()
+            }
             .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
     }
 
-    fun updateTaskStatus(taskId: String, status: String) = viewModelScope.launch {
-        repo.updateTask(taskId, status).onSuccess {
-            repo.getRoadmap().onSuccess { r -> _state.update { it.copy(roadmap = r) } }
-            repo.analyseSkills().onSuccess { g -> _state.update { it.copy(gapAnalysis = g) } }
-        }
+    fun clearRoadmap() = viewModelScope.launch {
+        repo.clearRoadmap()
+            .onSuccess {
+                _state.update { it.copy(roadmap = null, lastJdAnalysis = null, assessments = emptyList(), simulationResult = null, infoMessage = "Active roadmap cleared.") }
+            }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
+    }
+
+    fun completeTask(taskId: String) = viewModelScope.launch {
+        repo.updateTask(taskId, "completed", 3.0)
+            .onSuccess {
+                _state.update { it.copy(infoMessage = "Task marked complete!") }
+                loadLearningData()
+            }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 
     fun openAssessment(id: String) = viewModelScope.launch {
@@ -243,28 +385,36 @@ class SkillGapViewModel @Inject constructor(
         }
     }
 
+    fun closeAssessmentModal() = _state.update { it.copy(activeAssessment = null, lastAssessmentResult = null) }
+
     fun submitAssessment(id: String, answers: Map<String, String>) = viewModelScope.launch {
-        repo.submitAssessment(id, answers).onSuccess { res ->
-            _state.update { it.copy(lastAssessmentResult = res, activeAssessment = null) }
-            loadDashboard()
-            loadPremiumLearning()
-        }
+        repo.submitAssessment(id, answers)
+            .onSuccess { res ->
+                _state.update { it.copy(lastAssessmentResult = res, activeAssessment = null) }
+                refreshSignedInData()
+            }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 
     fun runSimulator(skillIds: List<String>) = viewModelScope.launch {
-        if (skillIds.isEmpty()) return@launch
+        if (skillIds.isEmpty()) {
+            _state.update { it.copy(error = "Select at least one skill to simulate.") }
+            return@launch
+        }
         repo.simulate(skillIds)
             .onSuccess { res -> _state.update { it.copy(simulationResult = res) } }
             .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 
+    // ---- Subscriptions & Profile ----
     fun upgradeSandbox(planCode: String) = viewModelScope.launch {
         _state.update { it.copy(isLoading = true) }
         repo.verifySandboxSubscription(planCode)
             .onSuccess { st ->
-                _state.update { it.copy(isLoading = false, subscriptionStatus = st, infoMessage = "${st.planName} unlocked (Sandbox test mode — no real payment charged).") }
-                loadDashboard()
-                loadPremiumLearning()
+                _state.update {
+                    it.copy(isLoading = false, subscriptionStatus = st, infoMessage = "${st.planName} unlocked (Sandbox mode — ₹0 charged).")
+                }
+                refreshSignedInData()
             }
             .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
     }
@@ -275,10 +425,18 @@ class SkillGapViewModel @Inject constructor(
         }
     }
 
+    fun exportMyData() = viewModelScope.launch {
+        repo.exportMyData()
+            .onSuccess { _state.update { it.copy(infoMessage = "Your data export was retrieved securely.") } }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
+    }
+
     fun deleteAccount(onDone: () -> Unit) = viewModelScope.launch {
-        repo.deleteMe().onSuccess {
-            _state.update { AppUiState(isCheckingSession = false, onboardingDone = true, darkMode = it.darkMode) }
-            onDone()
-        }
+        repo.deleteMe()
+            .onSuccess {
+                _state.update { AppUiState(isCheckingSession = false, darkMode = it.darkMode) }
+                onDone()
+            }
+            .onFailure { e -> _state.update { it.copy(error = e.message) } }
     }
 }

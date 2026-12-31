@@ -1,120 +1,170 @@
 package com.skillgapradar.ai.feature.subscription
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.skillgapradar.ai.core.theme.*
-import com.skillgapradar.ai.core.ui.StatusBadge
+import com.skillgapradar.ai.core.ui.*
 import com.skillgapradar.ai.data.model.NotificationPrefsDto
 import com.skillgapradar.ai.feature.AppUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileAndSettingsScreen(
     state: AppUiState,
+    onEditPreferences: () -> Unit,
     onOpenPlans: () -> Unit,
+    onExportData: () -> Unit,
     onToggleDarkMode: () -> Unit,
     onUpdatePrefs: (NotificationPrefsDto) -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    val user = state.me?.user
-    val prefs = state.notificationPrefs
+    val me = state.me
+    val u = me?.user
+    val p = me?.profile
 
-    LazyColumn(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(user?.fullName ?: "Learner", style = MaterialTheme.typography.headlineMedium)
-                    Text(user?.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusBadge(
-                            if (user?.isPremium == true) "Premium (${state.subscriptionStatus?.planName ?: "Active"})" else "Free Plan",
-                            if (user?.isPremium == true) StatusVerifiedGreen else AccentBlue
+        SectionEyebrow("Account")
+        Text("My Profile", style = MaterialTheme.typography.headlineLarge)
+
+        // User Info Card
+        EditorialCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InitialsBadge(u?.fullName ?: u?.email ?: "U", size = 60.dp, inverted = true)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(u?.fullName ?: "Member", style = MaterialTheme.typography.titleLarge)
+                    Text(u?.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EditorialTag(
+                            if (u?.isPremium == true) "Premium • ${me?.subscriptionPlanCode}" else "Free Plan",
+                            containerColor = if (u?.isPremium == true) ObsidianInk else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (u?.isPremium == true) PureWhite else MaterialTheme.colorScheme.onSurface
                         )
-                        StatusBadge(
-                            if (user?.isVerified == true) "Verified Email" else "Unverified",
-                            if (user?.isVerified == true) StatusVerifiedGreen else StatusImproveAmber
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Button(onClick = onOpenPlans, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.WorkspacePremium, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (user?.isPremium == true) "Manage Subscription" else "Upgrade to Premium")
+                        if (u?.isVerified == true) {
+                            EditorialTag("✓ Verified Email")
+                        }
                     }
                 }
             }
         }
 
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Dark Mode", style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = state.darkMode, onCheckedChange = { onToggleDarkMode() })
-                }
+        // Stats Row
+        Row(Modifier.fillMaxWidth()) {
+            ProfileStat("${me?.skillsCount ?: 0}", "Saved Skills", Modifier.weight(1f))
+            ProfileStat("${me?.verifiedSkillsCount ?: 0}", "Verified", Modifier.weight(1f))
+            ProfileStat("${p?.weeklyHours ?: 10}h", "Weekly Goal", Modifier.weight(1f))
+        }
+
+        // Details & Quick Actions
+        EditorialCard {
+            Text("Career & Account Details", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(10.dp))
+            DetailRow("Country", u?.country ?: "—")
+            DetailRow("Language", u?.preferredLanguage ?: "English")
+            DetailRow("Target Role", p?.targetRoleTitle ?: "Not selected")
+            DetailRow("Location", p?.preferredLocation ?: "Any")
+            DetailRow("Work Mode", p?.workMode?.replaceFirstChar(Char::uppercase) ?: "Any")
+            DetailRow("Education", p?.education ?: "Not added")
+            Spacer(Modifier.height(12.dp))
+            EditorialOutlineButton("Edit Career Preferences", modifier = Modifier.fillMaxWidth(), onClick = onEditPreferences)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EditorialOutlineButton("Plans", modifier = Modifier.weight(1f), onClick = onOpenPlans)
+                EditorialOutlineButton("Export Data", modifier = Modifier.weight(1f), onClick = onExportData)
             }
         }
 
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Notification Categories", style = MaterialTheme.typography.titleMedium)
-                    PrefRow("Job Alerts", prefs.jobAlerts) { onUpdatePrefs(prefs.copy(jobAlerts = it)) }
-                    PrefRow("Learning Reminders", prefs.learningReminders) { onUpdatePrefs(prefs.copy(learningReminders = it)) }
-                    PrefRow("Assessments", prefs.assessmentReminders) { onUpdatePrefs(prefs.copy(assessmentReminders = it)) }
-                    PrefRow("Weekly Summary", prefs.weeklySummary) { onUpdatePrefs(prefs.copy(weeklySummary = it)) }
-                }
+        // Appearance & Notifications
+        EditorialCard {
+            Text("Preferences", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            ToggleRow("Dark Mode", state.darkMode) { onToggleDarkMode() }
+            ToggleRow("New Matching Job Alerts", state.notificationPrefs.jobAlerts) {
+                onUpdatePrefs(state.notificationPrefs.copy(jobAlerts = !state.notificationPrefs.jobAlerts))
+            }
+            ToggleRow("Learning Reminders", state.notificationPrefs.learningReminders) {
+                onUpdatePrefs(state.notificationPrefs.copy(learningReminders = !state.notificationPrefs.learningReminders))
+            }
+            ToggleRow("Assessment Reminders", state.notificationPrefs.assessmentReminders) {
+                onUpdatePrefs(state.notificationPrefs.copy(assessmentReminders = !state.notificationPrefs.assessmentReminders))
             }
         }
 
-        item {
-            OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Logout, null)
-                Spacer(Modifier.width(6.dp))
-                Text("Sign Out")
+        // Sign Out & Delete Account at the bottom
+        EditorialCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            EditorialPrimaryButton("Sign Out", modifier = Modifier.fillMaxWidth(), onClick = onLogout)
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = { confirmDelete = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("DELETE ACCOUNT & DATA", color = EditorialCrimson, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
-        item {
-            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Delete Account & All Data", color = StatusCriticalRed)
-            }
-        }
+        Spacer(Modifier.height(16.dp))
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete Account?") },
-            text = { Text("This permanently deletes your profile, skills, uploaded resumes, roadmap progress, and assessment history.") },
+            text = { Text("This permanently deletes your profile, saved skills, resumes, and progress. This cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; onDeleteAccount() }) {
-                    Text("Delete", color = StatusCriticalRed)
+                    Text("DELETE", color = EditorialCrimson, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("CANCEL") }
+            }
         )
     }
 }
 
 @Composable
-private fun PrefRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = checked, onCheckedChange = onChange)
+private fun ProfileStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface, border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)) {
+        Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MutedGrey)
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MutedGrey)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Switch(checked = checked, onCheckedChange = { onToggle() })
     }
 }
 
@@ -124,57 +174,49 @@ fun SubscriptionPlansScreen(
     onUpgradeSandbox: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
-            Text("Subscription Plans", style = MaterialTheme.typography.headlineMedium)
-        }
-        Text(
-            "Development Sandbox Mode active — zero real money is charged during testing. Production builds verify purchases via Google Play Billing on the backend.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = StatusImproveAmber
-        )
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(state.plans, key = { it.id }) { plan ->
-                val isCurrent = state.subscriptionStatus?.planCode == plan.code
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (plan.code == "premium_annual") AccentViolet.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(18.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(plan.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (plan.price == 0.0) "Free" else "₹${plan.price.toInt()}/${if (plan.billingPeriod == "annual") "yr" else "mo"}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = AccentBlue
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(plan.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(8.dp))
-                        plan.features.forEach { f ->
-                            Text("✓ $f", style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        if (plan.code != "free" && !isCurrent) {
-                            Button(
-                                onClick = { onUpgradeSandbox(plan.code) },
-                                enabled = !state.isLoading,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Activate ${plan.name} (Sandbox)")
-                            }
-                        } else if (isCurrent) {
-                            StatusBadge("Current Active Plan", StatusVerifiedGreen)
-                        }
-                    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("← BACK") }
+        SectionEyebrow("Membership & Billing")
+        Text("Subscription Plans", style = MaterialTheme.typography.headlineLarge)
+        InlineAlertBox("Development Sandbox Mode: activating a test plan charges ₹0. Production builds verify purchases via Google Play Billing.", isError = false)
+
+        state.plans.forEach { plan ->
+            val isCurrent = state.me?.subscriptionPlanCode == plan.code
+            EditorialCard(
+                borderColor = if (plan.code == "premium_annual") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(plan.name, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        if (plan.price == 0.0) "Free" else "₹${plan.price.toInt()}/${if (plan.billingPeriod == "annual") "yr" else "mo"}",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(plan.description, style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+                Spacer(Modifier.height(10.dp))
+                plan.features.forEach { f ->
+                    Text("• $f", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                when {
+                    isCurrent -> EditorialTag("Active Plan", containerColor = ObsidianInk, contentColor = PureWhite)
+                    plan.code != "free" -> EditorialPrimaryButton(
+                        text = if (state.isLoading) "Activating…" else "Activate (Sandbox)",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onUpgradeSandbox(plan.code) }
+                    )
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
     }
 }

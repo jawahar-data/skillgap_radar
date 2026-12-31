@@ -18,8 +18,9 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Default points to Android Emulator host loopback for FastAPI backend
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
+        val customApiUrl = (project.findProperty("API_BASE_URL") as? String)?.trim().orEmpty()
+        val defaultDebugUrl = if (customApiUrl.isNotEmpty()) customApiUrl else "https://skillgap-radar-api.onrender.com/api/v1/"
+        buildConfigField("String", "API_BASE_URL", "\"$defaultDebugUrl\"")
     }
 
     signingConfigs {
@@ -38,7 +39,9 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
+            val customApiUrl = (project.findProperty("API_BASE_URL") as? String)?.trim().orEmpty()
+            val debugUrl = if (customApiUrl.isNotEmpty()) customApiUrl else "https://skillgap-radar-api.onrender.com/api/v1/"
+            buildConfigField("String", "API_BASE_URL", "\"$debugUrl\"")
         }
         release {
             isMinifyEnabled = true
@@ -47,8 +50,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Override with your deployed HTTPS backend endpoint
-            buildConfigField("String", "API_BASE_URL", "\"https://api.skillgapradar.example/api/v1/\"")
+            val prodApiUrl = (project.findProperty("API_BASE_URL") as? String)?.trim().orEmpty()
+                .ifEmpty { "https://skillgap-radar-api.onrender.com/api/v1/" }
+            buildConfigField("String", "API_BASE_URL", "\"$prodApiUrl\"")
+            val hasReleaseSigning = !System.getenv("KEYSTORE_PATH").isNullOrBlank()
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

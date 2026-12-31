@@ -46,7 +46,12 @@ data class UserMeResponse(
     @SerializedName("subscription_status") val subscriptionStatus: String
 )
 
-data class LoginRequest(val email: String, val password: String)
+// email accepts either email address OR username (full_name) on direct login
+data class LoginRequest(
+    val email: String,
+    val password: String,
+    @SerializedName("otp_token") val otpToken: String? = null
+)
 
 data class RegisterRequest(
     @SerializedName("full_name") val fullName: String,
@@ -54,7 +59,27 @@ data class RegisterRequest(
     val password: String,
     @SerializedName("confirm_password") val confirmPassword: String,
     val country: String = "India",
-    @SerializedName("preferred_language") val preferredLanguage: String = "English"
+    @SerializedName("preferred_language") val preferredLanguage: String = "English",
+    @SerializedName("otp_token") val otpToken: String? = null
+)
+
+data class RequestOtpRequest(val email: String)
+
+data class RequestOtpResponse(
+    val message: String,
+    @SerializedName("email_exists") val emailExists: Boolean,
+    @SerializedName("smtp_sent") val smtpSent: Boolean,
+    @SerializedName("expires_in_minutes") val expiresInMinutes: Int = 10,
+    @SerializedName("dev_otp") val devOtp: String? = null
+)
+
+data class VerifyOtpRequest(val email: String, val otp: String)
+
+data class VerifyOtpResponse(
+    val message: String,
+    val email: String,
+    @SerializedName("email_exists") val emailExists: Boolean,
+    @SerializedName("otp_verified_token") val otpVerifiedToken: String
 )
 
 data class RefreshRequest(@SerializedName("refresh_token") val refreshToken: String)
@@ -151,6 +176,42 @@ data class SkillGapAnalysisDto(
     @SerializedName("optional_skills") val optionalSkills: List<SkillGapItemDto>
 )
 
+// Real-time pasted Job Description Analysis
+data class AnalyseDescriptionRequest(val title: String, val description: String)
+
+data class MatchedDescriptionSkillDto(
+    @SerializedName("skill_id") val skillId: String,
+    val slug: String,
+    val name: String,
+    val category: String,
+    @SerializedName("matched_term") val matchedTerm: String,
+    val confidence: Double,
+    @SerializedName("user_proficiency") val userProficiency: Int,
+    @SerializedName("is_verified") val isVerified: Boolean
+)
+
+data class SimpleResourceDto(
+    val id: String,
+    val title: String,
+    val provider: String,
+    @SerializedName("is_free") val isFree: Boolean,
+    val url: String,
+    val difficulty: String
+)
+
+data class AnalyseDescriptionResponse(
+    val title: String,
+    @SerializedName("extracted_skill_count") val extractedSkillCount: Int,
+    @SerializedName("match_percentage") val matchPercentage: Double,
+    @SerializedName("matched_skills") val matchedSkills: List<MatchedDescriptionSkillDto>,
+    @SerializedName("missing_skills") val missingSkills: List<MatchedDescriptionSkillDto>,
+    @SerializedName("recommended_resources") val recommendedResources: List<SimpleResourceDto> = emptyList(),
+    @SerializedName("roadmap_updated") val roadmapUpdated: Boolean = false,
+    @SerializedName("roadmap_id") val roadmapId: String? = null,
+    @SerializedName("roadmap_title") val roadmapTitle: String? = null,
+    val disclaimer: String = ""
+)
+
 data class ResumeDto(
     val id: String,
     @SerializedName("original_filename") val originalFilename: String,
@@ -159,6 +220,43 @@ data class ResumeDto(
 )
 
 data class ResumeConfirmRequest(val skills: List<Map<String, Any>>)
+
+// Public Live Jobs Overview & Feed
+data class NamedCountDto(val name: String? = null, val title: String? = null, val count: Int = 0)
+
+data class PublicOverviewDto(
+    @SerializedName("live_jobs_count") val liveJobsCount: Int = 0,
+    @SerializedName("verified_jobs_count") val verifiedJobsCount: Int = 0,
+    @SerializedName("verified_companies") val verifiedCompanies: List<String> = emptyList(),
+    @SerializedName("companies_count") val companiesCount: Int = 0,
+    @SerializedName("remote_jobs_count") val remoteJobsCount: Int = 0,
+    val sources: List<NamedCountDto> = emptyList(),
+    @SerializedName("top_roles") val topRoles: List<NamedCountDto> = emptyList(),
+    @SerializedName("last_synced_at") val lastSyncedAt: String? = null
+)
+
+data class PublicJobItemDto(
+    val id: String,
+    val title: String,
+    val company: String,
+    val location: String,
+    @SerializedName("is_remote") val isRemote: Boolean,
+    @SerializedName("employment_type") val employmentType: String,
+    @SerializedName("experience_level") val experienceLevel: String = "entry",
+    @SerializedName("classified_role_title") val classifiedRoleTitle: String? = null,
+    @SerializedName("source_platform") val sourcePlatform: String,
+    @SerializedName("is_verified_employer") val isVerifiedEmployer: Boolean = false,
+    @SerializedName("application_url") val applicationUrl: String,
+    @SerializedName("posted_at") val postedAt: String? = null,
+    @SerializedName("skills_preview") val skillsPreview: List<String> = emptyList()
+)
+
+data class PublicJobsResponseDto(
+    val count: Int = 0,
+    @SerializedName("total_live_in_db") val totalLiveInDb: Int = 0,
+    @SerializedName("last_synced_at") val lastSyncedAt: String? = null,
+    val items: List<PublicJobItemDto> = emptyList()
+)
 
 data class JobListingDto(
     val id: String,

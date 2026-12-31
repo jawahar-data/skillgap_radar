@@ -2,168 +2,554 @@ package com.skillgapradar.ai.feature.jobs
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.skillgapradar.ai.core.theme.*
 import com.skillgapradar.ai.core.ui.*
-import com.skillgapradar.ai.data.model.JobListingDto
+import com.skillgapradar.ai.data.model.PublicJobItemDto
 import com.skillgapradar.ai.feature.AppUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JobsScreen(
     state: AppUiState,
-    onSearch: (String?, String?, Boolean?) -> Unit,
-    onInspectMatch: (String) -> Unit,
+    onSearch: (String?, String?, Boolean?, Boolean, Boolean) -> Unit,
+    onOpenJobDetail: (String) -> Unit,
+    onDismissJobModal: () -> Unit,
+    onAnalyzeFromJob: (String, String) -> Unit,
+    onOpenAnalyze: () -> Unit,
+    onOpenResume: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenUpgrade: () -> Unit
 ) {
-    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var remoteOnly by remember { mutableStateOf(false) }
-    var internOnly by remember { mutableStateOf(false) }
-    var showMatchSheet by remember { mutableStateOf(false) }
+    var showSuggest by remember { mutableStateOf(false) }
+    var employmentType by remember { mutableStateOf("") }
+    var isRemote by remember { mutableStateOf<Boolean?>(null) }
+    var verifiedOnly by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
-        if (state.isOfflineJobs) OfflineBanner()
-        Column(Modifier.padding(16.dp)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Search jobs, companies, skills...") },
-                trailingIcon = {
-                    IconButton(onClick = { onSearch(query.ifBlank { null }, if (internOnly) "internship" else null, if (remoteOnly) true else null) }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
-                    }
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = remoteOnly,
-                    onClick = {
-                        remoteOnly = !remoteOnly
-                        onSearch(query.ifBlank { null }, if (internOnly) "internship" else null, if (remoteOnly) true else null)
-                    },
-                    label = { Text("Remote") }
-                )
-                FilterChip(
-                    selected = internOnly,
-                    onClick = {
-                        internOnly = !internOnly
-                        onSearch(query.ifBlank { null }, if (internOnly) "internship" else null, if (remoteOnly) true else null)
-                    },
-                    label = { Text("Internship") }
-                )
+    val roleSuggestions = remember(query, state.careers, state.overview) {
+        if (query.isBlank()) emptyList()
+        else {
+            val fromRoles = state.careers.map { it.title }
+            val fromLive = state.overview?.topRoles?.mapNotNull { it.title }.orEmpty()
+            (fromRoles + fromLive).distinct().filter { it.contains(query, ignoreCase = true) }.take(5)
+        }
+    }
+
+    val visibleJobs = if (showAll) state.publicJobs else state.publicJobs.take(10)
+    val remaining = (state.publicJobs.size - visibleJobs.size).coerceAtLeast(0)
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Editorial Top Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("SKILLGAP RADAR", fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.8.sp)
+            Surface(
+                modifier = Modifier.clickable(onClick = onOpenProfile),
+                shape = EditorialShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    InitialsBadge(state.me?.user?.fullName ?: "U", size = 22.dp, inverted = true)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        (state.me?.user?.fullName ?: "Profile").substringBefore(" ").uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-        if (state.isLoading && state.jobs.isEmpty()) {
-            LoadingStateCard("Fetching jobs...")
-        } else if (state.jobs.isEmpty()) {
-            Box(Modifier.padding(16.dp)) {
-                EmptyStateCard("No matching jobs", "Try broadening your filters or check back after the next provider sync.")
-            }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(state.jobs, key = { it.id }) { job ->
-                    JobCard(
-                        job = job,
-                        onOpenLink = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(job.applicationUrl))) }
+        if (state.isOfflineJobs) OfflineBanner()
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            // Hero Banner
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(ObsidianInk)
+                        .padding(horizontal = 16.dp, vertical = 24.dp)
+                ) {
+                    Text(
+                        "BUILD A CAREER THE\nMARKET TRULY DEMANDS.",
+                        color = PureWhite,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Black,
+                        lineHeight = 28.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Explore live roles across verified global companies and map your exact skill gaps.",
+                        color = Color(0xFFD4D4D4),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = {
+                            query = it
+                            showSuggest = true
                         },
-                        onMatchClick = {
-                            if (job.matchLocked) onOpenUpgrade()
-                            else {
-                                onInspectMatch(job.id)
-                                showMatchSheet = true
+                        placeholder = { Text("Search job title, company, or skill…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = PureWhite,
+                            unfocusedContainerColor = PureWhite,
+                            focusedTextColor = ObsidianInk,
+                            unfocusedTextColor = ObsidianInk,
+                            focusedBorderColor = PureWhite,
+                            unfocusedBorderColor = HairlineLight
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // Live role autocomplete popup
+                    if (showSuggest && roleSuggestions.isNotEmpty()) {
+                        Surface(color = PureWhite, border = BorderStroke(1.dp, ObsidianInk), modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                roleSuggestions.forEach { s ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                query = s
+                                                showSuggest = false
+                                                showAll = false
+                                                onSearch(s, employmentType, isRemote, verifiedOnly, false)
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(s, color = ObsidianInk, fontWeight = FontWeight.SemiBold)
+                                        Text("ROLE", style = MaterialTheme.typography.labelMedium, color = MutedGrey)
+                                    }
+                                    HorizontalDivider(color = HairlineLight)
+                                }
                             }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterTogglePill(
+                            label = if (isRemote == true) "Remote" else if (isRemote == false) "Onsite" else "All Modes",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            isRemote = when (isRemote) {
+                                null -> true
+                                true -> false
+                                false -> null
+                            }
+                        }
+                        FilterTogglePill(
+                            label = when (employmentType) {
+                                "full_time" -> "Full-Time"
+                                "internship" -> "Internship"
+                                "contract" -> "Contract"
+                                else -> "All Types"
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            employmentType = when (employmentType) {
+                                "" -> "full_time"
+                                "full_time" -> "internship"
+                                "internship" -> "contract"
+                                else -> ""
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    EditorialPrimaryButton(
+                        text = "Search Jobs",
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = PureWhite,
+                        contentColor = ObsidianInk,
+                        onClick = {
+                            showSuggest = false
+                            showAll = false
+                            onSearch(query, employmentType, isRemote, verifiedOnly, false)
+                        }
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        EditorialOutlineButton(
+                            "Upload Resume",
+                            modifier = Modifier.weight(1f),
+                            borderColor = Color(0x88FFFFFF),
+                            contentColor = PureWhite,
+                            onClick = onOpenResume
+                        )
+                        EditorialOutlineButton(
+                            "Analyze JD",
+                            modifier = Modifier.weight(1f),
+                            borderColor = Color(0x88FFFFFF),
+                            contentColor = PureWhite,
+                            onClick = onOpenAnalyze
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = {
+                            query = ""
+                            employmentType = ""
+                            isRemote = null
+                            verifiedOnly = false
+                            showAll = false
+                            onSearch(null, null, null, false, false)
+                        }) { Text("✕ Clear Filters", color = Color(0xFFE5E5E5), fontSize = 11.sp) }
+                        TextButton(onClick = {
+                            showAll = false
+                            onSearch(query, employmentType, isRemote, verifiedOnly, true)
+                        }) { Text("↻ Refresh Live Jobs", color = Color(0xFFE5E5E5), fontSize = 11.sp) }
+                    }
+                }
+            }
+
+            // 2x2 Stats Strip
+            item {
+                val ov = state.overview
+                Column(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth()) {
+                        StatCell("${ov?.liveJobsCount ?: state.publicJobs.size}", "Live Openings", Modifier.weight(1f))
+                        StatCell("${ov?.companiesCount ?: 0}", "Hiring Companies", Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        StatCell("${ov?.remoteJobsCount ?: 0}", "Remote Positions", Modifier.weight(1f))
+                        StatCell("${ov?.verifiedJobsCount ?: 0}", "Verified Roles", Modifier.weight(1f))
+                    }
+                }
+            }
+
+            // Verified Global Employers Strip (strictly White & Black)
+            val verifiedCompanies = state.overview?.verifiedCompanies.orEmpty()
+            if (verifiedCompanies.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(vertical = 16.dp)
+                    ) {
+                        Text(
+                            "VERIFIED GLOBAL EMPLOYERS HIRING",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            verifiedCompanies.forEach { company ->
+                                Surface(
+                                    modifier = Modifier.clickable {
+                                        query = company
+                                        showAll = false
+                                        onSearch(company, employmentType, isRemote, false, false)
+                                    },
+                                    shape = EditorialShape,
+                                    color = PureWhite,
+                                    border = BorderStroke(1.dp, ObsidianInk)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        InitialsBadge(company, size = 22.dp, inverted = false)
+                                        Spacer(Modifier.width(7.dp))
+                                        Text(company, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianInk)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                }
+            }
+
+            // Jobs Section Header
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        SectionEyebrow("Live Opportunities")
+                        Text(
+                            if (query.isNotBlank()) "Results for \"$query\"" else "Open Positions",
+                            style = MaterialTheme.typography.headlineMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "Showing ${visibleJobs.size} of ${state.publicJobs.size} live listings",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MutedGrey
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.clickable {
+                            verifiedOnly = !verifiedOnly
+                            showAll = false
+                            onSearch(query, employmentType, isRemote, verifiedOnly, false)
+                        },
+                        shape = EditorialShape,
+                        color = if (verifiedOnly) ObsidianInk else PureWhite,
+                        border = BorderStroke(1.dp, ObsidianInk)
+                    ) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Verified, contentDescription = null, modifier = Modifier.size(14.dp), tint = if (verifiedOnly) PureWhite else ObsidianInk)
+                            Spacer(Modifier.width(4.dp))
+                            Text("VERIFIED", style = MaterialTheme.typography.labelMedium, color = if (verifiedOnly) PureWhite else ObsidianInk)
+                        }
+                    }
+                }
+            }
+
+            if (state.isLoading && state.publicJobs.isEmpty()) {
+                item { LoadingStateCard("Fetching live opportunities…") }
+            } else if (visibleJobs.isEmpty()) {
+                item {
+                    Box(Modifier.padding(horizontal = 16.dp)) {
+                        EmptyStateCard(
+                            title = "No live jobs matched",
+                            message = "Try clearing filters or refreshing live job feeds.",
+                            actionLabel = "Refresh Live Jobs",
+                            onAction = { onSearch(null, null, null, false, true) }
+                        )
+                    }
+                }
+            } else {
+                items(visibleJobs, key = { it.id }) { job ->
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        LiveJobCard(job = job, onClick = { onOpenJobDetail(job.id) })
+                    }
+                }
+                if (remaining > 0) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            EditorialOutlineButton(
+                                text = "Show More Jobs ($remaining more) →",
+                                onClick = { showAll = true },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Full Job Description Modal
+    val detail = state.selectedJobDetail
+    if (detail != null) {
+        val context = LocalContext.current
+        Dialog(
+            onDismissRequest = onDismissJobModal,
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp)
+                    .heightIn(max = 680.dp),
+                shape = EditorialShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        EditorialTag(detail.sourcePlatform, containerColor = Color(0xFFF0FDFA), contentColor = StatusVerifiedGreen)
+                        IconButton(onClick = onDismissJobModal) { Icon(Icons.Default.Close, contentDescription = "Close") }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        InitialsBadge(detail.company, size = 46.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(detail.title, style = MaterialTheme.typography.titleLarge)
+                            Text("${detail.company} • ${detail.location}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+
+                    val match = state.selectedJobMatch
+                    if (state.me?.user?.isPremium == true && match != null) {
+                        InlineAlertBox(
+                            "Skill Alignment: ${match.matchScore.toInt()}% (Req ${match.requiredCoverage.toInt()}% • Pref ${match.preferredCoverage.toInt()}%)\n${match.explanation}",
+                            isError = false
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    } else if (state.me?.user?.isPremium != true) {
+                        EditorialCard(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentPadding = 12.dp) {
+                            Text("Upgrade to Premium to view your weighted skill-match percentage and gap breakdown.", style = MaterialTheme.typography.bodyMedium)
+                            Spacer(Modifier.height(8.dp))
+                            EditorialPrimaryButton("View Plans", onClick = { onDismissJobModal(); onOpenUpgrade() })
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    if (detail.requiredSkills.isNotEmpty()) {
+                        SectionEyebrow("Extracted Skills")
+                        Spacer(Modifier.height(6.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            detail.requiredSkills.forEach { EditorialTag(it) }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                    }
+
+                    SectionEyebrow("Full Employer Description")
+                    Spacer(Modifier.height(6.dp))
+                    Text(detail.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(18.dp))
+
+                    EditorialPrimaryButton(
+                        text = "Apply on ${detail.sourcePlatform} ↗",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(detail.applicationUrl)))
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    EditorialOutlineButton(
+                        text = "Analyze Skill Gap for This Role",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            onDismissJobModal()
+                            onAnalyzeFromJob(detail.title, detail.description)
                         }
                     )
                 }
             }
         }
     }
+}
 
-    if (showMatchSheet && state.selectedJobMatch != null) {
-        val m = state.selectedJobMatch
-        AlertDialog(
-            onDismissRequest = { showMatchSheet = false },
-            title = { Text("Match Analysis: ${m.matchScore.toInt()}%") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(m.jobTitle, fontWeight = FontWeight.SemiBold)
-                    Text("Required coverage: ${m.requiredCoverage.toInt()}% • Preferred: ${m.preferredCoverage.toInt()}%")
-                    Text("Experience fit: ${m.experienceScore.toInt()}% • Semantic fit: ${m.semanticScore.toInt()}%")
-                    if (m.matchedSkills.isNotEmpty()) Text("Matched: ${m.matchedSkills.joinToString(", ")}", color = StatusVerifiedGreen)
-                    if (m.missingRequired.isNotEmpty()) Text("Missing required: ${m.missingRequired.joinToString(", ")}", color = StatusCriticalRed)
-                    Text(m.explanation, style = MaterialTheme.typography.bodyMedium)
-                    Text(m.disclaimer, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = { TextButton(onClick = { showMatchSheet = false }) { Text("Close") } }
+@Composable
+private fun FilterTogglePill(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = EditorialShape,
+        color = PureWhite,
+        border = BorderStroke(1.dp, HairlineLight)
+    ) {
+        Text(
+            label,
+            color = ObsidianInk,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            maxLines = 1
         )
     }
 }
 
 @Composable
-private fun JobCard(
-    job: JobListingDto,
-    onOpenLink: () -> Unit,
-    onMatchClick: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
+private fun StatCell(value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(job.title, style = MaterialTheme.typography.titleMedium)
-                    Text("${job.company} • ${job.location}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (job.matchLocked) {
-                    StatusBadge("Match", AccentViolet) { Icon(Icons.Default.Lock, null, tint = AccentViolet, modifier = Modifier.size(12.dp)) }
-                } else if (job.matchScore != null) {
-                    StatusBadge("${job.matchScore.toInt()}% fit", StatusVerifiedGreen)
-                }
+        Column(Modifier.padding(vertical = 14.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MutedGrey)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LiveJobCard(job: PublicJobItemDto, onClick: () -> Unit) {
+    EditorialCard(modifier = Modifier.clickable(onClick = onClick), contentPadding = 16.dp) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            if (job.isVerifiedEmployer) {
+                EditorialTag("✓ Verified Employer", containerColor = ObsidianInk, contentColor = PureWhite, borderColor = ObsidianInk)
+            } else {
+                EditorialTag("● ${job.sourcePlatform} Live", containerColor = Color(0xFFF0FDFA), contentColor = StatusVerifiedGreen, borderColor = StatusVerifiedGreen.copy(alpha = 0.4f))
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusBadge(
-                    label = if (job.isSimulated) "DEMO / Simulated" else job.sourcePlatform,
-                    color = if (job.isSimulated) StatusImproveAmber else AccentBlue
-                )
-                StatusBadge(job.employmentType.replace("_", " "), StatusOptionalSlate)
-                if (job.isRemote) StatusBadge("Remote", StatusVerifiedGreen)
+            EditorialTag(if (job.isRemote) "Remote" else job.employmentType.replace("_", " "))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            InitialsBadge(job.company, size = 42.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(job.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(job.company, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(job.description, maxLines = 3, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(job.location, style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+        if (job.skillsPreview.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onMatchClick, modifier = Modifier.weight(1f)) {
-                    Text(if (job.matchLocked) "Unlock Match" else "Match Analysis", maxLines = 1)
-                }
-                Button(onClick = onOpenLink, modifier = Modifier.weight(1f)) {
-                    Text("Apply Source", maxLines = 1)
-                }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                job.skillsPreview.forEach { EditorialTag(it) }
             }
+        }
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Full description ready", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+            EditorialPrimaryButton("View →", onClick = onClick)
         }
     }
 }

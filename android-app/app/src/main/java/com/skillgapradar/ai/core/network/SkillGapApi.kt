@@ -6,7 +6,26 @@ import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface SkillGapApi {
-    // Auth
+    // Public Live Jobs (strictly non-simulated, descriptions locked)
+    @GET("public/overview")
+    suspend fun getPublicOverview(@Query("refresh") refresh: Boolean = false): PublicOverviewDto
+
+    @GET("public/jobs")
+    suspend fun getPublicJobs(
+        @Query("q") query: String? = null,
+        @Query("employment_type") employmentType: String? = null,
+        @Query("is_remote") isRemote: Boolean? = null,
+        @Query("verified_only") verifiedOnly: Boolean = false,
+        @Query("refresh") refresh: Boolean = false
+    ): PublicJobsResponseDto
+
+    // Auth (direct username/email + password login, plus OTP verify for new users after Preferences)
+    @POST("auth/request-otp")
+    suspend fun requestOtp(@Body body: RequestOtpRequest): RequestOtpResponse
+
+    @POST("auth/verify-otp")
+    suspend fun verifyOtp(@Body body: VerifyOtpRequest): VerifyOtpResponse
+
     @POST("auth/register")
     suspend fun register(@Body body: RegisterRequest): TokenResponse
 
@@ -32,6 +51,9 @@ interface SkillGapApi {
     @PATCH("users/me")
     suspend fun updateMe(@Body body: UserUpdateRequest): UserMeResponse
 
+    @GET("users/me/export")
+    suspend fun exportMyData(): Map<String, Any>
+
     @DELETE("users/me")
     suspend fun deleteMe(): MessageResponse
 
@@ -48,8 +70,14 @@ interface SkillGapApi {
     @POST("skills/my")
     suspend fun upsertMySkills(@Body body: BulkUserSkillsRequest): List<UserSkillDto>
 
+    @DELETE("skills/my/{skill_id}")
+    suspend fun removeMySkill(@Path("skill_id") skillId: String): MessageResponse
+
     @POST("skills/analyse")
     suspend fun analyseSkills(@Query("role_id") roleId: String? = null): SkillGapAnalysisDto
+
+    @POST("skills/analyse-description")
+    suspend fun analyseDescription(@Body body: AnalyseDescriptionRequest): AnalyseDescriptionResponse
 
     @GET("skills/gaps")
     suspend fun getSkillGaps(): SkillGapAnalysisDto
@@ -68,17 +96,17 @@ interface SkillGapApi {
         @Body body: ResumeConfirmRequest
     ): MessageResponse
 
-    // Jobs
+    // Jobs (authenticated full description & matching)
     @GET("jobs")
     suspend fun getJobs(
         @Query("q") query: String? = null,
         @Query("employment_type") employmentType: String? = null,
         @Query("is_remote") isRemote: Boolean? = null,
-        @Query("include_simulated") includeSimulated: Boolean = true
+        @Query("include_simulated") includeSimulated: Boolean = false
     ): List<JobListingDto>
 
-    @GET("jobs/recommended")
-    suspend fun getRecommendedJobs(): List<JobListingDto>
+    @GET("jobs/{id}")
+    suspend fun getJobDetail(@Path("id") jobId: String): JobListingDto
 
     @GET("jobs/{id}/match")
     suspend fun getJobMatch(@Path("id") jobId: String): JobMatchDetailDto
@@ -105,6 +133,9 @@ interface SkillGapApi {
     @GET("roadmap")
     suspend fun getRoadmap(): RoadmapDto
 
+    @DELETE("roadmap")
+    suspend fun clearRoadmap(): MessageResponse
+
     @PATCH("roadmap/tasks/{id}")
     suspend fun updateTask(
         @Path("id") taskId: String,
@@ -113,7 +144,7 @@ interface SkillGapApi {
 
     // Assessments (Premium)
     @GET("assessments")
-    suspend fun getAssessments(): List<AssessmentSummaryDto>
+    suspend fun getAssessments(@Query("active_only") activeOnly: Boolean = true): List<AssessmentSummaryDto>
 
     @GET("assessments/{id}")
     suspend fun getAssessmentDetail(@Path("id") id: String): AssessmentDetailDto
