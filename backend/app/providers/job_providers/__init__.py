@@ -1,0 +1,1 @@
+"""Authorised job provider adapters."""

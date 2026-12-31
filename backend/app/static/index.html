@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillGap Radar — Careers & Real-Time Skill Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f5f4f2;
+      --surface-alt: #eceae6;
+      --ink: #0a0a0a;
+      --ink-soft: #4a4a4a;
+      --muted: #767676;
+      --line: #e4e2dd;
+      --accent: #000000;
+      --crimson: #c8102e;
+      --gold: #8c6f3e;
+      --green: #0f766e;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: var(--ink); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ---- Sticky Editorial Navbar ---- */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1280px; margin: 0 auto;
+      padding: 0 28px; height: 72px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .wordmark {
+      display: flex; flex-direction: column; cursor: pointer;
+      letter-spacing: 0.14em; font-weight: 900; font-size: 16px; line-height: 1.05;
+      text-transform: uppercase;
+    }
+    .wordmark span {
+      font-size: 9px; font-weight: 600; letter-spacing: 0.24em; color: var(--muted); margin-top: 2px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-link {
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-soft); cursor: pointer; background: none; border: none; padding: 6px 0;
+      border-bottom: 2px solid transparent; transition: 0.15s;
+    }
+    .nav-link:hover, .nav-link.active { color: var(--ink); border-bottom-color: var(--ink); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* ---- Buttons (sharp editorial style) ---- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--ink); color: #fff;
+      border: 1px solid var(--ink);
+      padding: 12px 22px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; transition: 0.18s; border-radius: 2px;
+    }
+    .btn:hover { background: #262626; border-color: #262626; text-decoration: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+    .btn-outline:hover { background: var(--ink); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
+    .btn-ghost:hover { border-color: var(--ink); color: var(--ink); background: transparent; }
+    .btn-crimson { background: var(--crimson); border-color: var(--crimson); color: #fff; }
+    .btn-crimson:hover { background: #a10d25; }
+    .btn-sm { padding: 8px 14px; font-size: 11px; }
+
+    /* ---- Hero Banner (L'Oreal Careers aesthetic with editorial photo) ---- */
+    .hero {
+      background:
+        linear-gradient(110deg, rgba(10, 10, 10, 0.88) 0%, rgba(18, 18, 18, 0.72) 55%, rgba(10, 10, 10, 0.45) 100%),
+        url("/static/img/hero-careers.jpg") center/cover no-repeat,
+        var(--ink);
+      color: #fff;
+      position: relative;
+      overflow: visible;
+      z-index: 15;
+    }
+    .hero::before {
+      content: "";
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 82% 28%, rgba(200, 16, 46, 0.16), transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(140, 111, 62, 0.18), transparent 48%);
+      pointer-events: none;
+    }
+    .hero-inner {
+      position: relative; max-width: 1280px; margin: 0 auto;
+      padding: 76px 28px 64px;
+    }
+    .hero-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+      color: #d6c5a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
+      display: inline-block; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+    }
+    .hero h1 {
+      font-size: clamp(34px, 5.2vw, 62px);
+      font-weight: 900; letter-spacing: -0.025em; line-height: 1.04;
+      max-width: 820px; text-transform: uppercase;
+    }
+    .hero p.lead {
+      margin-top: 18px; font-size: 16px; color: #d4d4d4; max-width: 600px; font-weight: 400;
+    }
+    .search-bar {
+      position: relative;
+      margin-top: 34px;
+      background: #fff; color: var(--ink);
+      display: grid; grid-template-columns: 1.8fr 1fr 1fr auto;
+      border-radius: 2px; overflow: visible;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    }
+    .ac-wrap { position: relative; width: 100%; }
+    .ac-popup {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 70;
+      background: #ffffff; color: #0a0a0a;
+      border: 1px solid #0a0a0a; border-top: none;
+      max-height: 290px; overflow-y: auto;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+    }
+    .ac-item {
+      width: 100%; text-align: left; background: #fff; color: #0a0a0a;
+      border: none; border-bottom: 1px solid var(--line);
+      padding: 12px 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px; font-family: inherit;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.active { background: #f5f4f2; }
+    .ac-item strong { font-weight: 700; display: block; }
+    .ac-item span.ac-meta { font-size: 11px; color: var(--muted); }
+    .ac-kind {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-soft); border: 1px solid var(--line); padding: 2px 7px; white-space: nowrap;
+    }
+    .search-bar input, .search-bar select {
+      border: none; border-right: 1px solid var(--line); border-radius: 0;
+      padding: 17px 18px; font-size: 14px; background: #fff; color: var(--ink);
+      outline: none; font-family: inherit;
+    }
+    .search-bar .btn { border-radius: 0; padding: 17px 28px; }
+    .hero-actions {
+      margin-top: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    }
+    .hero-action-link {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: #fff; background: none; border: none; border-bottom: 1px solid rgba(255,255,255,0.45);
+      padding: 6px 0; cursor: pointer;
+    }
+    .hero-action-link:hover { border-bottom-color: #fff; }
+
+    /* ---- Layout & Sections ---- */
+    .section { max-width: 1280px; margin: 0 auto; padding: 48px 28px; }
+    .section-surface { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .section-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+      margin-bottom: 26px; flex-wrap: wrap;
+    }
+    .section-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 6px;
+    }
+    .section-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .soft { color: var(--ink-soft); font-size: 14px; }
+
+    /* ---- Live Stats Strip ---- */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      border-bottom: 1px solid var(--line); background: var(--bg);
+    }
+    .stat-cell {
+      padding: 24px 28px; border-right: 1px solid var(--line);
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-num { font-size: 30px; font-weight: 900; letter-spacing: -0.03em; }
+    .stat-lbl { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+    /* ---- Cards & Grids ---- */
+    .grid { display: grid; gap: 20px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 24px;
+      border-radius: 2px;
+      transition: border-color 0.18s, transform 0.18s;
+    }
+    .card-hover:hover { border-color: var(--ink); transform: translateY(-2px); }
+    .card-stone { background: var(--surface); border-color: var(--line); }
+
+    .role-tile {
+      position: relative; overflow: hidden;
+      background-color: var(--bg);
+      background-size: cover; background-position: center;
+      border: 1px solid var(--line); padding: 24px 20px;
+      cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;
+      min-height: 92px;
+    }
+    .role-tile:hover { border-color: var(--ink); transform: translateY(-2px); }
+    .role-tile strong { font-size: 14px; font-weight: 800; color: var(--ink); }
+    .role-tile span { font-size: 12px; color: var(--ink-soft); }
+
+    .job-card {
+      position: relative; overflow: hidden;
+      background-size: cover; background-position: center;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 245px;
+    }
+    .job-title-row {
+      display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px;
+    }
+    .co-logo {
+      width: 44px; height: 44px; min-width: 44px;
+      border: 1px solid var(--ink); background: #fff;
+      display: grid; place-items: center; overflow: hidden;
+      font-weight: 800; font-size: 13px; letter-spacing: 0.04em;
+      color: #fff; border-radius: 2px;
+    }
+    .co-logo img {
+      width: 62%; height: 62%; object-fit: contain; display: block;
+    }
+    .co-logo-fallback {
+      width: 100%; height: 100%; display: grid; place-items: center;
+      font-weight: 800; font-size: 12px; color: #fff; background: #0a0a0a;
+    }
+    .verified-co-btn {
+      cursor: pointer; display: inline-flex; align-items: center; gap: 9px;
+      padding: 8px 15px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+      background: #ffffff; color: #0a0a0a; border: 1px solid #0a0a0a; border-radius: 2px;
+      transition: background 0.16s, color 0.16s;
+    }
+    .verified-co-btn:hover {
+      background: #0a0a0a; color: #ffffff;
+    }
+    .verified-co-btn .co-logo {
+      border: none; background: #ffffff; border-radius: 2px; padding: 2px;
+    }
+    .verified-co-btn:hover .co-logo {
+      background: #ffffff;
+    }
+    .verified-co-btn:hover .co-logo-fallback {
+      background: #ffffff; color: #0a0a0a;
+    }
+    .role-icon-box {
+      width: 40px; height: 40px; min-width: 40px;
+      background: #0a0a0a; color: #fff;
+      display: grid; place-items: center; border-radius: 2px;
+    }
+    .job-meta {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px;
+      font-size: 12px; color: var(--muted);
+    }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); border-radius: 2px;
+    }
+    .tag-live { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
+    .tag-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .tag-crimson { border-color: var(--crimson); color: var(--crimson); background: #fef2f2; }
+    .tag-gold { border-color: var(--gold); color: var(--gold); background: #faf6ef; }
+
+    /* ---- Inputs ---- */
+    label.field {
+      display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--ink-soft); margin-top: 14px; margin-bottom: 6px;
+    }
+    input.ctrl, select.ctrl, textarea.ctrl {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 2px;
+      font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); outline: none;
+    }
+    input.ctrl:focus, select.ctrl:focus, textarea.ctrl:focus { border-color: var(--ink); }
+
+    /* ---- Sub-tabs inside workspace ---- */
+    .ws-tabs {
+      display: flex; gap: 22px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--line); margin-bottom: 24px;
+    }
+    .ws-tab {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      padding: 12px 0; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--muted); cursor: pointer;
+    }
+    .ws-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+    .progress-track { height: 6px; background: var(--surface-alt); margin: 8px 0; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--ink); transition: width 0.3s; }
+
+    /* ---- Auth Page (dedicated full-height editorial split) ---- */
+    .auth-page {
+      max-width: 1060px; margin: 48px auto; padding: 0 28px;
+      display: grid; grid-template-columns: 1.05fr 1fr; border: 1px solid var(--line); background: #fff;
+    }
+    .auth-visual {
+      background: var(--ink); color: #fff; padding: 48px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background-image: linear-gradient(155deg, #0a0a0a 0%, #24191e 100%);
+    }
+    .auth-form-pane { padding: 44px; }
+    .intent-banner {
+      background: #faf6ef; border-left: 3px solid var(--gold);
+      padding: 12px 14px; font-size: 13px; color: var(--ink); margin-bottom: 18px;
+    }
+    .auth-error-box {
+      background: #fdf2f2; border: 1px solid #f5c2c7; border-left: 4px solid var(--crimson);
+      padding: 12px 14px; font-size: 13px; font-weight: 600; color: #7f1d1d; margin-bottom: 16px;
+    }
+    .auth-exists-note {
+      background: #f5f4f2; border-left: 3px solid var(--ink);
+      padding: 10px 12px; font-size: 12px; color: var(--ink-soft); margin-bottom: 12px;
+    }
+
+    /* ---- Modal & Toast ---- */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(10, 10, 10, 0.62);
+      display: grid; place-items: center; z-index: 80; padding: 20px;
+    }
+    .modal {
+      background: #fff; max-width: 760px; width: 100%; max-height: 88vh; overflow-y: auto;
+      padding: 32px; border: 1px solid var(--ink);
+    }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; max-width: 400px;
+      background: var(--ink); color: #fff; padding: 14px 18px;
+      font-size: 13px; font-weight: 500; z-index: 90; display: none;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    }
+    .toast.err { background: var(--crimson); }
+
+    /* ---- Onboarding Wizard ---- */
+    .ob-wrap {
+      max-width: 820px; margin: 44px auto; padding: 0 24px;
+    }
+    .ob-card {
+      background: #fff; border: 1px solid var(--ink); padding: 40px;
+    }
+    .ob-steps {
+      display: flex; gap: 8px; margin-bottom: 28px;
+    }
+    .ob-step-bar {
+      flex: 1; height: 4px; background: var(--line); transition: background 0.2s;
+    }
+    .ob-step-bar.done { background: var(--ink); }
+    .ob-chip {
+      padding: 10px 16px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 2px; transition: 0.14s;
+    }
+    .ob-chip:hover { border-color: var(--ink); }
+    .ob-chip.selected { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .otp-badge-ok {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; background: #f5f4f2; border-left: 3px solid #0a0a0a;
+      font-size: 12px; font-weight: 700; margin-bottom: 12px;
+    }
+
+    footer {
+      border-top: 1px solid var(--line); padding: 28px; text-align: center;
+      font-size: 12px; color: var(--muted); background: var(--surface);
+    }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    /* ---- Mobile Bottom Navigation Bar ---- */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--ink);
+      height: calc(62px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .mob-nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      cursor: pointer; padding: 6px 2px;
+    }
+    .mob-nav-btn.active { color: var(--ink); }
+    .mob-nav-btn svg { width: 20px; height: 20px; }
+
+    .hero-pill-row {
+      margin-top: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .hero-pill-btn {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      padding: 10px 16px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 2px; cursor: pointer; transition: 0.16s;
+    }
+    .hero-pill-btn:hover { background: rgba(255, 255, 255, 0.25); }
+    .hero-util-row {
+      margin-top: 14px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    }
+    .hero-util-link {
+      background: none; border: none; color: rgba(255,255,255,0.78);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: pointer; padding: 2px 0;
+    }
+    .hero-util-link:hover { color: #fff; text-decoration: underline; }
+
+    @media (max-width: 820px) {
+      .nav-inner { padding: 0 14px; height: 58px; gap: 8px; }
+      .wordmark { font-size: 13px; letter-spacing: 0.09em; white-space: nowrap; }
+      .wordmark span { display: none; }
+      .nav-links { display: none !important; }
+      .nav-actions { gap: 6px; flex-wrap: nowrap; }
+      .nav-actions .btn { padding: 7px 11px; font-size: 11px; white-space: nowrap; letter-spacing: 0.06em; }
+      #btn-header-workspace { display: none !important; }
+
+      .hero-inner { padding: 30px 16px 26px; }
+      .hero h1 { font-size: 27px; line-height: 1.1; letter-spacing: -0.02em; }
+      .hero p.lead { font-size: 13.5px; margin-top: 10px; line-height: 1.45; }
+      .search-bar {
+        grid-template-columns: 1fr 1fr;
+        margin-top: 20px;
+        border-radius: 6px;
+      }
+      .search-bar .ac-wrap {
+        grid-column: 1 / -1;
+      }
+      .search-bar input {
+        width: 100%;
+        border-right: none; border-bottom: 1px solid var(--line);
+        padding: 14px 14px; font-size: 15px;
+      }
+      .search-bar select {
+        border-bottom: 1px solid var(--line);
+        padding: 12px 10px; font-size: 13px;
+      }
+      .search-bar select:nth-of-type(2) { border-right: none; }
+      .search-bar .btn {
+        grid-column: 1 / -1;
+        padding: 14px 18px; width: 100%; border-radius: 0;
+      }
+      .hero-pill-row {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
+      }
+      .hero-pill-btn {
+        padding: 11px 10px; font-size: 11px; text-align: center; border-radius: 4px;
+      }
+      .hero-util-row {
+        justify-content: space-between; margin-top: 12px; gap: 10px;
+      }
+
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .stat-cell { padding: 16px 14px; border-bottom: 1px solid var(--line); }
+      .stat-cell:nth-child(2n) { border-right: none; }
+      .stat-cell:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: none; }
+      .stat-num { font-size: 24px; }
+      .stat-lbl { font-size: 10px; }
+
+      .section { padding: 28px 16px; }
+      #live-jobs-section > div { padding: 0 16px !important; }
+      .section-title { font-size: 22px; }
+      .section-head { margin-bottom: 18px; }
+
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr !important; gap: 14px; }
+      .card { padding: 18px; }
+      .job-card { min-height: auto; }
+      .role-tile { padding: 16px 14px; min-height: 76px; }
+      #verified-companies-strip { padding: 16px !important; }
+      #verified-companies-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+      .verified-co-btn { flex-shrink: 0; white-space: nowrap; }
+
+      input.ctrl, select.ctrl, textarea.ctrl { font-size: 16px; padding: 12px; }
+
+      /* Onboarding & Auth — fit cleanly on first phone screen */
+      .ob-wrap { margin: 16px auto; padding: 0 12px; }
+      .ob-card { padding: 22px 18px; }
+      .ob-card h1 { font-size: 22px !important; }
+
+      .auth-page { grid-template-columns: 1fr; margin: 0; padding: 0; border: none; }
+      .auth-visual { padding: 20px 18px; }
+      .auth-visual .wordmark { margin-bottom: 10px !important; font-size: 13px; }
+      .auth-visual h2 { font-size: 20px !important; margin-bottom: 6px !important; }
+      .auth-visual p, .auth-visual > div:last-child { display: none; }
+      .auth-form-pane { padding: 20px 18px 36px; }
+
+      /* Swipeable workspace tabs */
+      .ws-tabs {
+        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        gap: 18px; scrollbar-width: none; padding-bottom: 2px;
+      }
+      .ws-tabs::-webkit-scrollbar { display: none; }
+      .ws-tab { flex-shrink: 0; white-space: nowrap; padding: 10px 0; }
+
+      /* Modals & Toasts */
+      .modal-bg { padding: 10px; align-items: flex-end; }
+      .modal { padding: 20px 18px; max-height: 92vh; width: 100%; }
+      .toast { left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+
+      /* Mobile bottom bar visible when signed in */
+      body.signed-in-mobile { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+      body.signed-in-mobile .mobile-bottom-nav { display: grid; }
+      footer { padding: 22px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="wordmark" onclick="showView('careers')">
+        SKILLGAP RADAR
+        <span>ADAPTIVE CAREER INTELLIGENCE</span>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-link active" data-nav="careers" onclick="showView('careers')">Live Opportunities</button>
+        <button class="nav-link" data-nav="roles" onclick="scrollToId('live-roles-section')">Roles</button>
+        <button class="nav-link" data-nav="analyze" onclick="scrollToId('analyzer-section')">Analyze JD</button>
+        <button class="nav-link" data-nav="resume" onclick="gateResumeAction()">Upload Resume</button>
+        <button class="nav-link hidden" id="nav-workspace" data-nav="workspace" onclick="showView('workspace')">My Workspace</button>
+        <button class="nav-link hidden" id="nav-plans" data-nav="plans" onclick="showView('plans')">Plans</button>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" id="btn-header-prefs" onclick="openOnboarding()">Preferences</button>
+        <button class="btn btn-sm" id="btn-header-signin" onclick="openAuthView('login')">Sign In</button>
+        <button class="btn btn-outline btn-sm hidden" id="btn-header-profile" onclick="showView('profile')" style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px;">
+          <span id="header-avatar" style="width:22px; height:22px; border-radius:50%; background:#0a0a0a; color:#fff; display:inline-grid; place-items:center; font-size:10px; font-weight:800;">U</span>
+          <span id="header-profile-label">Profile</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FIRST-OPEN ONBOARDING WIZARD ==================== -->
+  <main id="view-onboarding" class="hidden">
+    <div class="ob-wrap">
+      <div class="ob-card">
+        <div class="between" style="margin-bottom:14px;">
+          <span class="section-eyebrow" style="margin:0;">First Step • Preferences</span>
+          <span class="muted" id="ob-step-label">Step 1 of 3</span>
+        </div>
+        <div class="ob-steps">
+          <div class="ob-step-bar done" id="ob-bar-1"></div>
+          <div class="ob-step-bar" id="ob-bar-2"></div>
+          <div class="ob-step-bar" id="ob-bar-3"></div>
+        </div>
+
+        <!-- Step 1: Roles -->
+        <div id="ob-step-1">
+          <h1 style="font-size:28px; font-weight:900; letter-spacing:-0.02em; margin-bottom:8px;">Which roles are you interested in?</h1>
+          <p class="soft" style="margin-bottom:20px;">Select one or more target roles so we tailor live jobs, skill gaps, and roadmaps around your goal.</p>
+          <div class="row" id="ob-roles-grid" style="gap:10px; margin-bottom:16px;">
+            <span class="muted">Loading roles…</span>
+          </div>
+          <label class="field">Or type a custom role</label>
+          <div class="ac-wrap">
+            <input class="ctrl" id="ob-custom-role" autocomplete="off"
+              placeholder="e.g. Data Engineer, Product Manager, AI Engineer…"
+              oninput="showRoleSuggest('ob-custom-role', 'ob-role-popup', true)"
+              onfocus="showRoleSuggest('ob-custom-role', 'ob-role-popup', true)" />
+            <div class="ac-popup hidden" id="ob-role-popup"></div>
+          </div>
+          <div class="between" style="margin-top:28px;">
+            <button class="btn btn-ghost btn-sm" onclick="skipOnboarding()">Skip for now</button>
+            <button class="btn" onclick="goObStep(2)">Next: Work Location →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Location -->
+        <div id="ob-step-2" class="hidden">
+          <h1 style="font-size:28px; font-weight:900; letter-spacing:-0.02em; margin-bottom:8px;">Where do you want to work?</h1>
+          <p class="soft" style="margin-bottom:20px;">Pick your preferred work mode and location or region.</p>
+          <label class="field">Work Mode</label>
+          <div class="row" style="gap:10px; margin-bottom:18px;" id="ob-workmode-row">
+            <button type="button" class="ob-chip selected" data-mode="any" onclick="selectObMode('any')">Any Mode</button>
+            <button type="button" class="ob-chip" data-mode="remote" onclick="selectObMode('remote')">Remote</button>
+            <button type="button" class="ob-chip" data-mode="hybrid" onclick="selectObMode('hybrid')">Hybrid</button>
+            <button type="button" class="ob-chip" data-mode="onsite" onclick="selectObMode('onsite')">Onsite</button>
+          </div>
+          <label class="field">Preferred Location / Country</label>
+          <input class="ctrl" id="ob-location" placeholder="e.g. Remote, India, Bengaluru, Berlin, United States…" />
+          <div class="row" style="gap:8px; margin-top:12px;">
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='Worldwide'">Worldwide</button>
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='India'">India</button>
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='Germany'">Germany</button>
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='United States'">United States</button>
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='United Kingdom'">United Kingdom</button>
+            <button type="button" class="ob-chip" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('ob-location').value='Europe'">Europe</button>
+          </div>
+          <div class="between" style="margin-top:28px;">
+            <button class="btn btn-ghost btn-sm" onclick="goObStep(1)">← Back</button>
+            <button class="btn" onclick="goObStep(3)">Next: Your Skills →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Skills -->
+        <div id="ob-step-3" class="hidden">
+          <h1 style="font-size:28px; font-weight:900; letter-spacing:-0.02em; margin-bottom:8px;">What skills do you already have?</h1>
+          <p class="soft" style="margin-bottom:16px;">Choose the skills you know today. You can also upload a resume later to auto-extract more.</p>
+          <input class="ctrl" id="ob-skill-search" placeholder="Filter skills (e.g. Python, SQL, AWS, Power BI…)" oninput="renderObSkills()" style="margin-bottom:14px;" />
+          <div class="row" id="ob-skills-grid" style="gap:8px; max-height:260px; overflow-y:auto; padding-right:4px;">
+            <span class="muted">Loading skills…</span>
+          </div>
+          <div class="muted" id="ob-skills-count" style="margin-top:10px;">0 skill(s) selected</div>
+          <div class="between" style="margin-top:24px;">
+            <button class="btn btn-ghost btn-sm" onclick="goObStep(2)">← Back</button>
+            <button class="btn" onclick="finishOnboarding()">Save &amp; Continue to Login →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== PUBLIC CAREERS VIEW ==================== -->
+  <main id="view-careers">
+    <section class="hero">
+      <div class="hero-inner">
+        <h1>Build a career the market truly demands.</h1>
+        <p class="lead">
+          Explore live roles across verified global companies and map your exact skill gaps.
+        </p>
+
+        <form class="search-bar" onsubmit="event.preventDefault(); hideAllPopups(); searchPublicJobs(false);">
+          <div class="ac-wrap">
+            <input id="hero-q" type="text" autocomplete="off"
+              placeholder="Search job title, company, or skill…"
+              oninput="showRoleSuggest('hero-q', 'hero-role-popup', false)"
+              onfocus="showRoleSuggest('hero-q', 'hero-role-popup', false)"
+              onkeydown="handleSuggestKey(event, 'hero-q', 'hero-role-popup', false)" />
+            <div class="ac-popup hidden" id="hero-role-popup"></div>
+          </div>
+          <select id="hero-type">
+            <option value="">All Types</option>
+            <option value="full_time">Full-Time</option>
+            <option value="internship">Internship</option>
+            <option value="contract">Contract</option>
+            <option value="part_time">Part-Time</option>
+          </select>
+          <select id="hero-remote">
+            <option value="">All Modes</option>
+            <option value="true">Remote</option>
+            <option value="false">Onsite / Hybrid</option>
+          </select>
+          <button type="submit" class="btn">Search Jobs</button>
+        </form>
+
+        <div class="hero-pill-row">
+          <button type="button" class="hero-pill-btn" onclick="gateResumeAction()">Upload Resume</button>
+          <button type="button" class="hero-pill-btn" onclick="scrollToId('analyzer-section')">Analyze JD</button>
+        </div>
+        <div class="hero-util-row">
+          <button type="button" class="hero-util-link" onclick="clearSearchFilters()">✕ Clear Filters</button>
+          <button type="button" class="hero-util-link" onclick="searchPublicJobs(true)">↻ Refresh Live Jobs</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Real-Time Stats Strip -->
+    <div style="max-width:1280px; margin:0 auto;">
+      <div class="stats-strip">
+        <div class="stat-cell">
+          <div class="stat-num" id="stat-live-jobs">—</div>
+          <div class="stat-lbl">Live Openings</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stat-companies">—</div>
+          <div class="stat-lbl">Hiring Companies</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stat-remote">—</div>
+          <div class="stat-lbl">Remote Positions</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stat-sources">—</div>
+          <div class="stat-lbl">Active Live Feeds</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stat-verified" style="color:var(--ink);">—</div>
+          <div class="stat-lbl">Verified Employer Roles</div>
+        </div>
+      </div>
+      <div id="verified-companies-strip" class="hidden" style="padding:20px 28px; border-bottom:1px solid var(--line); background:#ffffff;">
+        <div style="font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink); margin-bottom:12px;">Verified Global Employers Currently Hiring</div>
+        <div class="row" id="verified-companies-list" style="gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Dynamically Derived Live Roles -->
+    <section class="section" id="live-roles-section">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Real-Time Categories</div>
+          <h2 class="section-title">Explore Live Job Functions</h2>
+        </div>
+        <span class="muted" id="last-synced-label">Connecting to live job feeds…</span>
+      </div>
+      <div class="grid grid-4" id="live-roles-grid">
+        <div class="card card-stone muted">Loading live role categories…</div>
+      </div>
+      <div id="live-roles-more-wrap" style="text-align:center; margin-top:16px;"></div>
+    </section>
+
+    <!-- Real-Time Job Listings Grid (descriptions gated behind Sign In!) -->
+    <section class="section section-surface" id="live-jobs-section" style="max-width:none; padding-left:0; padding-right:0;">
+      <div style="max-width:1280px; margin:0 auto; padding:0 28px;">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Live Opportunities</div>
+            <h2 class="section-title" id="jobs-heading">Open Positions</h2>
+          </div>
+          <div class="row">
+            <span class="muted" id="jobs-count-label"></span>
+            <button class="btn btn-ghost btn-sm" id="btn-verified-filter" onclick="toggleVerifiedOnly()">✓ Verified Employers Only</button>
+            <button class="btn btn-outline btn-sm" onclick="searchPublicJobs(true)">↻ Refresh Live Data</button>
+          </div>
+        </div>
+        <div class="grid grid-3" id="public-jobs-grid">
+          <div class="card muted">Fetching live opportunities…</div>
+        </div>
+        <div id="jobs-show-more-wrap" style="text-align:center; margin-top:28px;"></div>
+      </div>
+    </section>
+
+    <!-- Resume & Custom Job Description Gateway (Auth-gated on submit/action!) -->
+    <section class="section" id="analyzer-section">
+      <div class="grid grid-2">
+        <div class="card card-stone">
+          <div class="section-eyebrow">Instant Skill Gap Check</div>
+          <h2 class="section-title" style="font-size:24px; margin-bottom:10px;">Analyze Any Job Description</h2>
+          <p class="soft">Paste a real job description from any employer. We extract required skills live and compare them against your profile. Sign in is required to run the analysis.</p>
+          <label class="field">Target Job Title</label>
+          <input class="ctrl" id="pub-jd-title" placeholder="e.g. Senior Analytics Engineer" />
+          <label class="field">Paste Full Job Description</label>
+          <textarea class="ctrl" id="pub-jd-text" rows="5" placeholder="Paste the employer's responsibilities, requirements, and tech stack here…"></textarea>
+          <div style="margin-top:16px;">
+            <button class="btn" onclick="gateDescriptionAnalysis()">Analyze Description →</button>
+          </div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="section-eyebrow">Resume Intelligence</div>
+            <h2 class="section-title" style="font-size:24px; margin-bottom:10px;">Upload Your Resume (PDF / DOCX)</h2>
+            <p class="soft">
+              Upload your resume after consent to automatically extract and normalise technical skills (e.g., <em>Postgres → PostgreSQL</em>, <em>Spark → Apache Spark</em>, <em>AWS → AWS</em>). Review and confirm every extracted skill before saving.
+            </p>
+            <div style="margin-top:20px; padding:18px; border:1px dashed var(--line); background:var(--surface);">
+              <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Accepted formats: PDF, DOCX (max 5 MB)</div>
+              <div class="muted">You stay in control: delete your resume or full account anytime.</div>
+            </div>
+          </div>
+          <div style="margin-top:22px;">
+            <button class="btn btn-outline" onclick="gateResumeAction()">Upload Resume &amp; Continue →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DEDICATED SIGN IN / REGISTER VIEW ==================== -->
+  <main id="view-auth" class="hidden">
+    <div class="auth-page">
+      <div class="auth-visual">
+        <div>
+          <div class="wordmark" style="color:#fff; margin-bottom:36px;">
+            SKILLGAP RADAR
+            <span style="color:#a3a3a3;">CANDIDATE PORTAL</span>
+          </div>
+          <h2 style="font-size:32px; font-weight:900; line-height:1.1; text-transform:uppercase; margin-bottom:16px;">
+            Unlock Full Descriptions &amp; Personalised Insights.
+          </h2>
+          <p style="color:#cfcfcf; font-size:14px;">
+            Create a free account to read complete employer descriptions, parse your PDF/DOCX resume, analyze pasted job descriptions against your real skills, and build an adaptive learning roadmap.
+          </p>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.16); padding-top:18px; font-size:12px; color:#a3a3a3;">
+          Live data only • Consent-first resume parsing • Free &amp; Premium tiers
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <div class="between" style="margin-bottom:16px;">
+          <button class="btn btn-ghost btn-sm" onclick="openOnboarding()">← Edit Preferences</button>
+          <span class="tag" id="auth-step-tag">Step 1: Verify Email</span>
+        </div>
+
+        <div id="auth-intent-banner" class="intent-banner hidden"></div>
+        <div id="auth-error-box" class="auth-error-box hidden" role="alert"></div>
+
+        <!-- Step 1: Enter Email & Request OTP -->
+        <form id="otp-request-form" onsubmit="event.preventDefault(); requestEmailOtp();">
+          <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Login to SkillGap Radar</h3>
+          <p class="muted" style="margin-bottom:14px;">Verify your email with a 6-digit OTP first, then enter your password to login.</p>
+          <label class="field">Email Address</label>
+          <input class="ctrl" id="auth-email" type="email" required placeholder="you@example.com" />
+          <button type="submit" class="btn" style="width:100%; margin-top:20px;" id="btn-send-otp">Send 6-Digit OTP →</button>
+        </form>
+
+        <!-- Step 2: Enter 6-Digit OTP -->
+        <form id="otp-verify-form" class="hidden" onsubmit="event.preventDefault(); verifyEmailOtp();">
+          <div class="between" style="margin-bottom:8px;">
+            <span class="muted" id="otp-target-label">Code sent</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="resetAuthToEmail()">Change Email</button>
+          </div>
+          <div id="dev-otp-notice" class="intent-banner hidden"></div>
+          <label class="field">6-Digit Email OTP</label>
+          <input class="ctrl" id="auth-otp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="000000" style="letter-spacing:0.35em; font-size:20px; font-weight:800; text-align:center;" />
+          <button type="submit" class="btn" style="width:100%; margin-top:18px;">Verify OTP &amp; Continue →</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:8px;" onclick="requestEmailOtp()">Resend Code</button>
+        </form>
+
+        <!-- Step 3A: Existing User — Password Login -->
+        <form id="login-form" class="hidden" onsubmit="event.preventDefault(); doLogin();">
+          <div class="otp-badge-ok">✓ Email Verified: <span id="verified-email-login"></span></div>
+          <div class="auth-exists-note">This email already exists — enter your password to sign in.</div>
+          <label class="field">Password</label>
+          <input class="ctrl" id="login-pass" type="password" required placeholder="Enter your password" />
+          <button type="submit" class="btn" style="width:100%; margin-top:20px;">Sign In &amp; Continue</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:8px;" onclick="resetAuthToEmail()">Use a different email</button>
+        </form>
+
+        <!-- Step 3B: New User — Complete Registration with Password -->
+        <form id="register-form" class="hidden" onsubmit="event.preventDefault(); doRegister();">
+          <div class="otp-badge-ok">✓ Email Verified: <span id="verified-email-reg"></span></div>
+          <label class="field">Full Name</label>
+          <input class="ctrl" id="reg-name" required placeholder="Your full name" />
+          <label class="field">Create Password (min 8 characters)</label>
+          <input class="ctrl" id="reg-pass" type="password" required minlength="8" />
+          <label class="field">Confirm Password</label>
+          <input class="ctrl" id="reg-confirm" type="password" required minlength="8" />
+          <button type="submit" class="btn" style="width:100%; margin-top:20px;">Create Verified Account →</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:8px;" onclick="resetAuthToEmail()">Use a different email</button>
+        </form>
+
+        <details style="margin-top:24px; border-top:1px solid var(--line); padding-top:14px;">
+          <summary class="muted" style="cursor:pointer; font-size:12px;">Developer test emails (still verified via OTP)</summary>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('free.demo@skillgapradar.dev')">Free</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('premium.demo@skillgapradar.dev')">Premium</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('admin.demo@skillgapradar.dev')">Admin</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== AUTHENTICATED WORKSPACE ==================== -->
+  <main id="view-workspace" class="hidden">
+    <section class="section" style="padding-top:32px;">
+      <div class="between" style="margin-bottom:10px;">
+        <div>
+          <div class="section-eyebrow">Personal Career Workspace</div>
+          <h1 class="section-title" id="ws-greeting">Welcome</h1>
+          <div class="row" style="margin-top:6px;">
+            <span class="tag" id="ws-plan-tag">Free</span>
+            <span class="muted" id="ws-email"></span>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-outline btn-sm" onclick="showView('careers')">Browse Live Jobs</button>
+          <button class="btn btn-crimson btn-sm" onclick="showView('plans')">Upgrade Plan</button>
+        </div>
+      </div>
+
+      <div class="ws-tabs">
+        <button class="ws-tab active" data-ws="analyzer" onclick="openWsTab('analyzer')">Analyze Description</button>
+        <button class="ws-tab" data-ws="resume" onclick="openWsTab('resume')">Resume &amp; Skills</button>
+        <button class="ws-tab" data-ws="roadmap" onclick="openWsTab('roadmap')">Roadmap &amp; Courses</button>
+        <button class="ws-tab" data-ws="assessments" onclick="openWsTab('assessments')">Assessments</button>
+        <button class="ws-tab" data-ws="simulator" onclick="openWsTab('simulator')">What-If Simulator</button>
+        <button class="ws-tab hidden" id="ws-admin-tab" data-ws="admin" onclick="openWsTab('admin')">Admin</button>
+      </div>
+
+      <div id="ws-content"></div>
+    </section>
+  </main>
+
+  <!-- ==================== DEDICATED SUBSCRIPTIONS & PLANS PAGE (Separate from Learner Workspace) ==================== -->
+  <main id="view-plans" class="hidden">
+    <section class="section" style="padding-top:32px;">
+      <div class="between" style="margin-bottom:20px;">
+        <div>
+          <div class="section-eyebrow">Membership &amp; Billing</div>
+          <h1 class="section-title">Subscription Plans</h1>
+          <p class="soft" style="margin-top:4px;">Manage your plan separately from your learning workspace. Sandbox mode charges <strong>₹0</strong> during development.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showView('workspace')">← Back to Learner Workspace</button>
+      </div>
+      <div id="plans-content">
+        <div class="card muted">Loading subscription plans…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DEDICATED PROFILE PAGE (User Info + Sign Out at bottom) ==================== -->
+  <main id="view-profile" class="hidden">
+    <section class="section" style="padding-top:32px; max-width:860px;">
+      <div class="between" style="margin-bottom:20px;">
+        <div>
+          <div class="section-eyebrow">Account</div>
+          <h1 class="section-title">My Profile</h1>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showView('careers')">← Back to Jobs</button>
+      </div>
+      <div id="profile-content">
+        <div class="card muted">Loading profile…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>SKILLGAP RADAR AI</strong> — Career Intelligence Platform. Full job descriptions, resume parsing, and skill-gap analytics require sign-in.
+  </footer>
+
+  <!-- Mobile App-Style Bottom Navigation Bar (shown on phones when signed in) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button class="mob-nav-btn" data-mob="careers" onclick="showView('careers')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      <span>Jobs</span>
+    </button>
+    <button class="mob-nav-btn" data-mob="analyzer" onclick="openWsTab('analyzer'); showView('workspace');">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Analyze</span>
+    </button>
+    <button class="mob-nav-btn" data-mob="resume" onclick="openWsTab('resume'); showView('workspace');">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Resume</span>
+    </button>
+    <button class="mob-nav-btn" data-mob="roadmap" onclick="openWsTab('roadmap'); showView('workspace');">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>Roadmap</span>
+    </button>
+    <button class="mob-nav-btn" data-mob="profile" onclick="showView('profile');">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-bg hidden" id="modal-bg" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modal-body"></div>
+  </div>
+
+  <script>
+    const API = "/api/v1";
+    let token = localStorage.getItem("sg_token") || "";
+    let currentUser = null;
+    let publicJobs = [];
+    let pendingIntent = null; // { type: 'job' | 'resume' | 'jd', jobId?, title?, description? }
+    let parsedResume = null;
+    let lastJdResult = null;
+    let activeWsTab = "analyzer";
+
+    function toast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast" + (isErr ? " err" : "");
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => (el.style.display = "none"), 4500);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function api(path, opts = {}) {
+      const headers = opts.headers || {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (!(opts.body instanceof FormData) && opts.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(API + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data.detail && (data.detail.message || data.detail)) || `Request failed (${res.status})`;
+        const err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function syncMobileNavActive(view) {
+      document.querySelectorAll(".mob-nav-btn").forEach(b => {
+        const key = b.dataset.mob;
+        const isActive =
+          view === "careers" ? key === "careers"
+          : view === "profile" ? key === "profile"
+          : view === "plans" ? key === "profile"
+          : (view === "workspace" && key === activeWsTab);
+        b.classList.toggle("active", isActive);
+      });
+    }
+
+    function showView(view) {
+      const signedIn = Boolean(token && currentUser);
+      // Hard auth guard: never allow accessing Roles / Opportunities / Workspace / Plans / Profile before login
+      if (!signedIn && (view === "careers" || view === "workspace" || view === "plans" || view === "profile")) {
+        view = "auth";
+        const b = document.getElementById("auth-intent-banner");
+        if (b && b.classList.contains("hidden")) {
+          b.textContent = "Please verify your email via OTP and sign in to access roles and live opportunities.";
+          b.classList.remove("hidden");
+        }
+      }
+      document.getElementById("view-onboarding").classList.toggle("hidden", view !== "onboarding");
+      document.getElementById("view-careers").classList.toggle("hidden", view !== "careers");
+      document.getElementById("view-auth").classList.toggle("hidden", view !== "auth");
+      document.getElementById("view-workspace").classList.toggle("hidden", view !== "workspace");
+      document.getElementById("view-plans").classList.toggle("hidden", view !== "plans");
+      document.getElementById("view-profile").classList.toggle("hidden", view !== "profile");
+      document.querySelectorAll(".nav-link").forEach(el => el.classList.toggle("active", el.dataset.nav === view));
+      syncMobileNavActive(view);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (view === "workspace" && signedIn) renderWsTab();
+      if (view === "plans" && signedIn) renderPlansPage();
+      if (view === "profile" && signedIn) renderProfilePage();
+    }
+
+    async function renderProfilePage() {
+      const root = document.getElementById("profile-content");
+      root.innerHTML = `<div class="card muted">Loading profile…</div>`;
+      try {
+        const me = await api("/users/me");
+        currentUser = me;
+        updateHeaderAuth();
+        const u = me.user;
+        const p = me.profile;
+        const initials = companyInitials(u.full_name || u.email);
+        root.innerHTML = `
+          <div class="card" style="margin-bottom:16px;">
+            <div class="row" style="gap:16px; align-items:center;">
+              <div style="width:64px; height:64px; min-width:64px; border-radius:50%; background:#0a0a0a; color:#fff; display:grid; place-items:center; font-size:22px; font-weight:800;">${esc(initials)}</div>
+              <div style="flex:1; min-width:0;">
+                <h2 style="font-size:22px; font-weight:900; line-height:1.15;">${esc(u.full_name)}</h2>
+                <div class="muted" style="word-break:break-all;">${esc(u.email)}</div>
+                <div class="row" style="margin-top:8px; gap:6px;">
+                  <span class="tag ${u.is_premium ? "tag-dark" : ""}">${u.is_premium ? `Premium • ${esc(me.subscription_plan_code)}` : "Free Plan"}</span>
+                  <span class="tag">${u.is_verified ? "✓ Verified Email" : "Unverified"}</span>
+                  ${u.role === "admin" ? `<span class="tag tag-gold">Admin</span>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-strip" style="border:1px solid var(--line); margin-bottom:16px;">
+            <div class="stat-cell">
+              <div class="stat-num">${me.skills_count || 0}</div>
+              <div class="stat-lbl">Saved Skills</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-num">${me.verified_skills_count || 0}</div>
+              <div class="stat-lbl">Verified Skills</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-num">${p.weekly_hours || 10}h</div>
+              <div class="stat-lbl">Weekly Study Goal</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <h3 style="font-size:16px; font-weight:800; margin-bottom:12px;">Career &amp; Account Details</h3>
+            <div class="grid grid-2" style="gap:12px;">
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Country</div><strong>${esc(u.country || "—")}</strong></div>
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Language</div><strong>${esc(u.preferred_language || "English")}</strong></div>
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Target Role</div><strong>${esc(p.target_role_title || "Not selected")}</strong></div>
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Preferred Location</div><strong>${esc(p.preferred_location || "Any")}</strong></div>
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Work Mode</div><strong style="text-transform:capitalize;">${esc(p.work_mode || "any")}</strong></div>
+              <div><div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Education</div><strong>${esc(p.education || "Not added")}</strong></div>
+            </div>
+            <div class="row" style="margin-top:18px; padding-top:14px; border-top:1px solid var(--line);">
+              <button class="btn btn-outline btn-sm" onclick="openOnboarding()">Edit Career Preferences</button>
+              <button class="btn btn-ghost btn-sm" onclick="showView('plans')">Subscription Plans</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportMyData()">Export My Data</button>
+            </div>
+          </div>
+
+          <div class="card card-stone" style="display:flex; flex-direction:column; gap:12px;">
+            <button class="btn" style="width:100%;" onclick="logout()">Sign Out</button>
+            <button class="btn btn-ghost btn-sm" style="color:var(--crimson); border-color:transparent;" onclick="deleteMyAccount()">Delete Account &amp; Data</button>
+          </div>
+        `;
+      } catch (e) {
+        root.innerHTML = `<div class="card" style="border-color:var(--crimson);">${esc(e.message)}</div>`;
+      }
+    }
+
+    async function exportMyData() {
+      try {
+        const data = await api("/users/me/export");
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "skillgap-radar-my-data.json";
+        a.click();
+        toast("Your data export has been downloaded.");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function deleteMyAccount() {
+      if (!confirm("Permanently delete your account, skills, resumes, and progress? This cannot be undone.")) return;
+      try {
+        await api("/users/me", { method: "DELETE" });
+        logout();
+        toast("Account permanently deleted.");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function renderPlansPage() {
+      const root = document.getElementById("plans-content");
+      root.innerHTML = `<div class="card muted">Loading subscription plans…</div>`;
+      try {
+        const plans = await api("/subscriptions/plans");
+        root.innerHTML = `
+          <div class="intent-banner">Development Sandbox Mode: activating a test plan charges <strong>₹0</strong>. Production builds verify purchases via Google Play Billing.</div>
+          <div class="grid grid-3">${plans.map(p => {
+            const isCur = currentUser?.subscription_plan_code === p.code;
+            return `<div class="card" style="${p.code === 'premium_annual' ? 'border-color:var(--ink); border-width:2px;' : ''}">
+              <div class="between"><h3>${esc(p.name)}</h3><strong>${p.price === 0 ? "Free" : "₹" + p.price + "/" + (p.billing_period === "annual" ? "yr" : "mo")}</strong></div>
+              <p class="muted" style="margin:8px 0;">${esc(p.description)}</p>
+              <ul style="padding-left:18px; font-size:13px; margin-bottom:16px;">${p.features.map(f => `<li style="margin:4px 0;">${esc(f)}</li>`).join("")}</ul>
+              ${isCur ? `<span class="tag tag-dark">Active Plan</span>` : p.code !== "free" ? `<button class="btn" style="width:100%;" onclick="wsActivateSandbox('${p.code}')">Activate (Sandbox)</button>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+      } catch (e) {
+        root.innerHTML = `<div class="card" style="border-color:var(--crimson);">${esc(e.message)}</div>`;
+      }
+    }
+
+    // ---- First-Open Onboarding Preferences State ----
+    let obCareers = [];
+    let obSkills = [];
+    let obPrefs = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("sg_prefs") || "null") || {
+          done: false,
+          roleIds: [],
+          roleTitles: [],
+          workMode: "any",
+          location: "",
+          skillIds: [],
+        };
+      } catch {
+        return { done: false, roleIds: [], roleTitles: [], workMode: "any", location: "", skillIds: [] };
+      }
+    })();
+
+    async function openOnboarding() {
+      showView("onboarding");
+      goObStep(1);
+      await loadOnboardingCatalogues();
+      document.getElementById("ob-location").value = obPrefs.location || "";
+      selectObMode(obPrefs.workMode || "any");
+    }
+
+    async function loadOnboardingCatalogues() {
+      if (!obCareers.length) {
+        obCareers = await api("/careers").catch(() => []);
+      }
+      if (!obSkills.length) {
+        obSkills = await api("/skills").catch(() => []);
+      }
+      renderObRoles();
+      renderObSkills();
+    }
+
+    function renderObRoles() {
+      const grid = document.getElementById("ob-roles-grid");
+      if (!obCareers.length) {
+        grid.innerHTML = `<span class="muted">Type your target role below to continue.</span>`;
+        return;
+      }
+      grid.innerHTML = obCareers.map(r => {
+        const sel = obPrefs.roleIds.includes(r.id);
+        return `<button type="button" class="ob-chip ${sel ? "selected" : ""}" onclick="toggleObRole('${r.id}', '${esc(r.title).replace(/'/g, "\\'")}')">${esc(r.title)}</button>`;
+      }).join("");
+    }
+
+    function toggleObRole(id, title) {
+      if (obPrefs.roleIds.includes(id)) {
+        obPrefs.roleIds = obPrefs.roleIds.filter(x => x !== id);
+        obPrefs.roleTitles = obPrefs.roleTitles.filter(x => x !== title);
+      } else {
+        obPrefs.roleIds.push(id);
+        obPrefs.roleTitles.push(title);
+      }
+      renderObRoles();
+    }
+
+    function selectObMode(mode) {
+      obPrefs.workMode = mode;
+      document.querySelectorAll("#ob-workmode-row .ob-chip").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.mode === mode);
+      });
+    }
+
+    function renderObSkills() {
+      const q = (document.getElementById("ob-skill-search")?.value || "").toLowerCase().trim();
+      const grid = document.getElementById("ob-skills-grid");
+      const list = obSkills.filter(s => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
+      grid.innerHTML = list.map(s => {
+        const sel = obPrefs.skillIds.includes(s.id);
+        return `<button type="button" class="ob-chip ${sel ? "selected" : ""}" style="padding:7px 12px; font-size:12px;" onclick="toggleObSkill('${s.id}')">${esc(s.name)}</button>`;
+      }).join("") || `<span class="muted">No skills match "${esc(q)}".</span>`;
+      document.getElementById("ob-skills-count").textContent = `${obPrefs.skillIds.length} skill(s) selected`;
+    }
+
+    function toggleObSkill(id) {
+      if (obPrefs.skillIds.includes(id)) obPrefs.skillIds = obPrefs.skillIds.filter(x => x !== id);
+      else obPrefs.skillIds.push(id);
+      renderObSkills();
+    }
+
+    function goObStep(step) {
+      document.getElementById("ob-step-1").classList.toggle("hidden", step !== 1);
+      document.getElementById("ob-step-2").classList.toggle("hidden", step !== 2);
+      document.getElementById("ob-step-3").classList.toggle("hidden", step !== 3);
+      document.getElementById("ob-bar-1").classList.toggle("done", step >= 1);
+      document.getElementById("ob-bar-2").classList.toggle("done", step >= 2);
+      document.getElementById("ob-bar-3").classList.toggle("done", step >= 3);
+      document.getElementById("ob-step-label").textContent = `Step ${step} of 3`;
+    }
+
+    function skipOnboarding() {
+      obPrefs.done = true;
+      localStorage.setItem("sg_prefs", JSON.stringify(obPrefs));
+      if (token && currentUser) {
+        showView("careers");
+      } else {
+        openAuthView("login", "Verify your email via OTP and sign in to access roles and live opportunities.");
+      }
+    }
+
+    async function finishOnboarding() {
+      const customRole = document.getElementById("ob-custom-role").value.trim();
+      if (customRole && !obPrefs.roleTitles.includes(customRole)) {
+        obPrefs.roleTitles.unshift(customRole);
+      }
+      obPrefs.location = document.getElementById("ob-location").value.trim();
+      obPrefs.done = true;
+      localStorage.setItem("sg_prefs", JSON.stringify(obPrefs));
+
+      // Pre-fill search filter from preferences
+      if (obPrefs.roleTitles.length) {
+        document.getElementById("hero-q").value = obPrefs.roleTitles[0];
+      }
+      if (obPrefs.workMode === "remote") {
+        document.getElementById("hero-remote").value = "true";
+      } else if (obPrefs.workMode === "onsite") {
+        document.getElementById("hero-remote").value = "false";
+      } else {
+        document.getElementById("hero-remote").value = "";
+      }
+
+      if (token && currentUser) {
+        await syncPrefsToAccount();
+        showView("careers");
+        await Promise.all([loadPublicOverview(false), searchPublicJobs(false)]);
+        toast("Preferences saved! Showing live opportunities tailored to your choices.");
+      } else {
+        openAuthView("login", "Preferences saved! Verify your email with OTP and sign in to unlock your tailored roles and live jobs.");
+      }
+    }
+
+    async function syncPrefsToAccount() {
+      if (!token || !obPrefs) return;
+      const patch = {};
+      if (obPrefs.roleIds?.length) patch.target_role_id = obPrefs.roleIds[0];
+      if (obPrefs.location) patch.preferred_location = obPrefs.location;
+      if (obPrefs.workMode) patch.work_mode = obPrefs.workMode;
+      if (Object.keys(patch).length) {
+        await api("/users/me", { method: "PATCH", body: JSON.stringify(patch) }).catch(() => null);
+      }
+      if (obPrefs.skillIds?.length) {
+        await api("/skills/my", {
+          method: "POST",
+          body: JSON.stringify({
+            skills: obPrefs.skillIds.map(id => ({ skill_id: id, proficiency_level: 55, source: "manual" })),
+          }),
+        }).catch(() => null);
+      }
+    }
+
+    function scrollToId(id) {
+      if (document.getElementById("view-careers").classList.contains("hidden")) showView("careers");
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 80);
+    }
+
+    function updateHeaderAuth() {
+      const signedIn = Boolean(token && currentUser);
+      document.body.classList.toggle("signed-in-mobile", signedIn);
+      // After login, hide Preferences & Sign In; show Profile avatar button instead (Sign Out lives at the bottom of Profile!)
+      document.getElementById("btn-header-prefs")?.classList.toggle("hidden", signedIn);
+      document.getElementById("btn-header-signin")?.classList.toggle("hidden", signedIn);
+      const profBtn = document.getElementById("btn-header-profile");
+      if (profBtn) {
+        profBtn.classList.toggle("hidden", !signedIn);
+        profBtn.style.display = signedIn ? "inline-flex" : "none";
+      }
+      document.getElementById("nav-workspace").classList.toggle("hidden", !signedIn);
+      document.getElementById("nav-plans")?.classList.toggle("hidden", !signedIn);
+      // Hide Roles / Jobs / JD / Resume navigation links until logged in
+      document.querySelectorAll(".nav-links .nav-link:not(#nav-workspace):not(#nav-plans)").forEach(el => {
+        el.classList.toggle("hidden", !signedIn);
+      });
+      if (signedIn) {
+        const firstName = (currentUser.user.full_name || "Profile").split(" ")[0];
+        document.getElementById("header-avatar").textContent = companyInitials(currentUser.user.full_name || currentUser.user.email);
+        document.getElementById("header-profile-label").textContent = firstName;
+        document.getElementById("ws-greeting").textContent = currentUser.user.full_name;
+        document.getElementById("ws-email").textContent = currentUser.user.email;
+        const pTag = document.getElementById("ws-plan-tag");
+        pTag.textContent = currentUser.user.is_premium ? `Premium • ${currentUser.subscription_plan_code}` : "Free Tier";
+        pTag.className = `tag ${currentUser.user.is_premium ? "tag-live" : ""}`;
+        document.getElementById("ws-admin-tab").classList.toggle("hidden", currentUser.user.role !== "admin");
+      }
+    }
+
+    // ---- Auth-Gated Triggers ----
+    function requireAuth(intent, bannerText) {
+      if (token && currentUser) return true;
+      pendingIntent = intent;
+      openAuthView("login", bannerText);
+      return false;
+    }
+
+    // ---- 2-Step Email OTP → Password Auth State ----
+    let authEmail = "";
+    let otpVerifiedToken = "";
+    let authEmailExists = false;
+
+    function openAuthView(_tab = "login", bannerText = "") {
+      resetAuthToEmail();
+      const b = document.getElementById("auth-intent-banner");
+      if (bannerText) {
+        b.textContent = bannerText;
+        b.classList.remove("hidden");
+      } else {
+        b.classList.add("hidden");
+      }
+      showView("auth");
+    }
+
+    function setAuthError(msg) {
+      const box = document.getElementById("auth-error-box");
+      if (!box) return;
+      if (!msg) {
+        box.textContent = "";
+        box.classList.add("hidden");
+      } else {
+        box.textContent = msg;
+        box.classList.remove("hidden");
+      }
+    }
+
+    function clearAuthError() {
+      setAuthError("");
+    }
+
+    function resetAuthToEmail() {
+      otpVerifiedToken = "";
+      clearAuthError();
+      document.getElementById("auth-step-tag").textContent = "Step 1: Verify Email";
+      document.getElementById("otp-request-form").classList.remove("hidden");
+      document.getElementById("otp-verify-form").classList.add("hidden");
+      document.getElementById("login-form").classList.add("hidden");
+      document.getElementById("register-form").classList.add("hidden");
+      document.getElementById("dev-otp-notice").classList.add("hidden");
+    }
+
+    function prefillEmailOtp(email) {
+      resetAuthToEmail();
+      document.getElementById("auth-email").value = email;
+      requestEmailOtp();
+    }
+
+    async function requestEmailOtp() {
+      clearAuthError();
+      const email = document.getElementById("auth-email").value.trim();
+      if (!email) {
+        setAuthError("Please enter your email address.");
+        return toast("Please enter your email address.", true);
+      }
+      authEmail = email;
+      const btn = document.getElementById("btn-send-otp");
+      btn.disabled = true;
+      try {
+        const res = await api("/auth/request-otp", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        authEmailExists = Boolean(res.email_exists);
+        document.getElementById("auth-step-tag").textContent = "Step 2: Enter OTP";
+        document.getElementById("otp-target-label").textContent = `Code for ${email}`;
+        document.getElementById("otp-request-form").classList.add("hidden");
+        document.getElementById("otp-verify-form").classList.remove("hidden");
+        document.getElementById("auth-otp").value = "";
+        const devBox = document.getElementById("dev-otp-notice");
+        if (res.dev_otp) {
+          devBox.innerHTML = `<strong>Development Mode (no SMTP email server configured):</strong> Your 6-digit OTP is <strong style="font-size:16px; letter-spacing:0.15em;">${esc(res.dev_otp)}</strong>`;
+          devBox.classList.remove("hidden");
+        } else {
+          devBox.classList.add("hidden");
+        }
+        toast(res.message);
+      } catch (e) {
+        setAuthError(e.message);
+        toast(e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function verifyEmailOtp() {
+      clearAuthError();
+      const otp = document.getElementById("auth-otp").value.trim();
+      if (!/^\d{6}$/.test(otp)) {
+        setAuthError("Enter the 6-digit numeric OTP code.");
+        return toast("Enter the 6-digit numeric OTP code.", true);
+      }
+      try {
+        const res = await api("/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({ email: authEmail, otp }),
+        });
+        otpVerifiedToken = res.otp_verified_token;
+        authEmailExists = Boolean(res.email_exists);
+        document.getElementById("otp-verify-form").classList.add("hidden");
+        document.getElementById("auth-step-tag").textContent = authEmailExists ? "Step 3: Enter Password" : "Step 3: Create Password";
+        if (authEmailExists) {
+          document.getElementById("verified-email-login").textContent = authEmail;
+          document.getElementById("login-form").classList.remove("hidden");
+          document.getElementById("login-pass").focus();
+        } else {
+          document.getElementById("verified-email-reg").textContent = authEmail;
+          document.getElementById("register-form").classList.remove("hidden");
+          document.getElementById("reg-name").focus();
+        }
+        toast("Email verified via OTP! Now enter your password.");
+      } catch (e) {
+        setAuthError(e.message);
+        toast(e.message, true);
+      }
+    }
+
+    async function gateViewJob(jobId, jobTitle) {
+      if (!requireAuth(
+        { type: "job", jobId, title: jobTitle },
+        `Sign in or create a free account to view the full job description for "${jobTitle}".`
+      )) return;
+      await openJobDescriptionModal(jobId);
+    }
+
+    function gateResumeAction() {
+      if (!requireAuth(
+        { type: "resume" },
+        "Sign in or create a free account to upload your resume and extract your verified skill profile."
+      )) return;
+      activeWsTab = "resume";
+      showView("workspace");
+    }
+
+    async function gateDescriptionAnalysis() {
+      const title = document.getElementById("pub-jd-title").value.trim() || "Target Position";
+      const description = document.getElementById("pub-jd-text").value.trim();
+      if (description.length < 20) {
+        return toast("Please paste at least 20 characters of a job description.", true);
+      }
+      if (!requireAuth(
+        { type: "jd", title, description },
+        `Sign in to analyze "${title}" against your skill profile in real time.`
+      )) return;
+      await runDescriptionAnalysis(title, description);
+    }
+
+    // ---- Auth API (requires verified OTP token before password submit) ----
+    async function doLogin() {
+      clearAuthError();
+      if (!otpVerifiedToken) {
+        setAuthError("Please verify your email with OTP first.");
+        return toast("Please verify your email with OTP first.", true);
+      }
+      try {
+        const res = await api("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: authEmail,
+            password: document.getElementById("login-pass").value,
+            otp_token: otpVerifiedToken,
+          }),
+        });
+        token = res.access_token;
+        localStorage.setItem("sg_token", token);
+        await afterSignedIn();
+      } catch (e) {
+        setAuthError(e.message);
+        toast(e.message, true);
+      }
+    }
+
+    async function doRegister() {
+      clearAuthError();
+      if (!otpVerifiedToken) {
+        setAuthError("Please verify your email with OTP first.");
+        return toast("Please verify your email with OTP first.", true);
+      }
+      const password = document.getElementById("reg-pass").value;
+      const confirmPassword = document.getElementById("reg-confirm").value;
+      if (password !== confirmPassword) {
+        setAuthError("Passwords do not match.");
+        return toast("Passwords do not match.", true);
+      }
+      try {
+        const res = await api("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("reg-name").value.trim(),
+            email: authEmail,
+            password,
+            confirm_password: confirmPassword,
+            otp_token: otpVerifiedToken,
+          }),
+        });
+        token = res.access_token;
+        localStorage.setItem("sg_token", token);
+        await afterSignedIn();
+      } catch (e) {
+        setAuthError(e.message);
+        toast(e.message, true);
+      }
+    }
+
+    async function afterSignedIn() {
+      await syncPrefsToAccount();
+      currentUser = await api("/users/me");
+      updateHeaderAuth();
+      const intent = pendingIntent;
+      pendingIntent = null;
+
+      if (intent?.type === "job") {
+        showView("careers");
+        await Promise.all([loadPublicOverview(false), searchPublicJobs(false)]);
+        await openJobDescriptionModal(intent.jobId);
+      } else if (intent?.type === "resume") {
+        activeWsTab = "resume";
+        showView("workspace");
+        toast("Signed in! You can now upload your PDF or DOCX resume.");
+      } else if (intent?.type === "jd") {
+        activeWsTab = "analyzer";
+        showView("workspace");
+        await runDescriptionAnalysis(intent.title, intent.description);
+      } else {
+        showView("careers");
+        await Promise.all([loadPublicOverview(false), searchPublicJobs(false)]);
+        toast("Welcome! Showing all live open positions.");
+      }
+    }
+
+    function logout() {
+      token = "";
+      currentUser = null;
+      localStorage.removeItem("sg_token");
+      updateHeaderAuth();
+      showView("careers");
+      toast("Signed out.");
+    }
+
+    function jobBgImage(text, isRemote) {
+      const t = String(text || "").toLowerCase();
+      if (/(engineer|developer|data|ai|ml|cloud|devops|software|python|spark|analytics|scientist|cyber|qa|sre)/.test(t)) {
+        return "/static/img/bg-tech-data.jpg";
+      }
+      if (/(product|marketing|sales|growth|design|ux|business|finance|hr|account|brand|content)/.test(t)) {
+        return "/static/img/bg-business-product.jpg";
+      }
+      return isRemote ? "/static/img/bg-global-remote.jpg" : "/static/img/bg-business-product.jpg";
+    }
+
+    const VERIFIED_SIMPLE_ICONS = {
+      stripe: "stripe", airbnb: "airbnb", cloudflare: "cloudflare", datadog: "datadog",
+      databricks: "databricks", coinbase: "coinbase", figma: "figma", mongodb: "mongodb",
+      gitlab: "gitlab", anthropic: "anthropic", dropbox: "dropbox", elastic: "elastic",
+      discord: "discord", twilio: "twilio", reddit: "reddit", robinhood: "robinhood",
+      pinterest: "pinterest", instacart: "instacart", google: "google", microsoft: "microsoft",
+      amazon: "amazon", meta: "meta", apple: "apple", netflix: "netflix", uber: "uber",
+      lyft: "lyft", shopify: "shopify", slack: "slack", zoom: "zoom", notion: "notion",
+      linear: "linear", vercel: "vercel", supabase: "supabase", snowflake: "snowflake",
+      confluent: "confluent", hashicorp: "hashicorp", postman: "postman", atlassian: "atlassian",
+      github: "github", nvidia: "nvidia", openai: "openai", paypal: "paypal", oracle: "oracle",
+      salesforce: "salesforce", adobe: "adobe", ibm: "ibm", intel: "intel", cisco: "cisco",
+      sap: "sap", siemens: "siemens", zalando: "zalando", klarna: "klarna", revolut: "revolut",
+      wise: "wise", adyen: "adyen", n26: "n26", canonical: "ubuntu", automattic: "automattic",
+      zapier: "zapier", hubspot: "hubspot", zendesk: "zendesk", okta: "okta",
+      crowdstrike: "crowdstrike", spotify: "spotify", airbus: "airbus", bosch: "bosch",
+      accenture: "accenture", infosys: "infosys", tcs: "tata", wipro: "wipro",
+    };
+
+    const VERIFIED_COMPANY_DOMAINS = {
+      stripe: "stripe.com", airbnb: "airbnb.com", cloudflare: "cloudflare.com",
+      datadog: "datadoghq.com", databricks: "databricks.com", coinbase: "coinbase.com",
+      figma: "figma.com", mongodb: "mongodb.com", gitlab: "gitlab.com",
+      anthropic: "anthropic.com", dropbox: "dropbox.com", elastic: "elastic.co",
+      discord: "discord.com", twilio: "twilio.com", reddit: "reddit.com",
+      robinhood: "robinhood.com", pinterest: "pinterest.com", instacart: "instacart.com",
+      google: "google.com", microsoft: "microsoft.com", amazon: "amazon.com",
+      meta: "meta.com", apple: "apple.com", netflix: "netflix.com", uber: "uber.com",
+      lyft: "lyft.com", shopify: "shopify.com", slack: "slack.com", zoom: "zoom.us",
+      notion: "notion.so", linear: "linear.app", vercel: "vercel.com", supabase: "supabase.com",
+      snowflake: "snowflake.com", confluent: "confluent.io", hashicorp: "hashicorp.com",
+      postman: "postman.com", atlassian: "atlassian.com", github: "github.com",
+      nvidia: "nvidia.com", openai: "openai.com", paypal: "paypal.com", oracle: "oracle.com",
+      salesforce: "salesforce.com", adobe: "adobe.com", ibm: "ibm.com", intel: "intel.com",
+      cisco: "cisco.com", sap: "sap.com", siemens: "siemens.com", zalando: "zalando.com",
+      klarna: "klarna.com", revolut: "revolut.com", wise: "wise.com", adyen: "adyen.com",
+      canonical: "canonical.com", automattic: "automattic.com", zapier: "zapier.com",
+      hubspot: "hubspot.com", zendesk: "zendesk.com", okta: "okta.com",
+      crowdstrike: "crowdstrike.com", spotify: "spotify.com", yoummday: "yoummday.com",
+      "machine learning reply": "reply.com", reply: "reply.com", accenture: "accenture.com",
+      deloitte: "deloitte.com", infosys: "infosys.com", tcs: "tcs.com", wipro: "wipro.com",
+      cognizant: "cognizant.com", capgemini: "capgemini.com",
+    };
+
+    const BOARD_DOMAINS = ["remotive.com", "arbeitnow.com", "jobicy.com", "themuse.com", "adzuna.com", "greenhouse.io", "lever.co", "ashbyhq.com", "workday.com", "myworkdayjobs.com", "smartrecruiters.com", "example.com"];
+
+    function companyInitials(name) {
+      const words = String(name || "?").replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return "?";
+      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+      return (words[0][0] + words[1][0]).toUpperCase();
+    }
+
+    function _cleanCompanyKey(companyName) {
+      return String(companyName || "")
+        .toLowerCase()
+        .replace(/\(.*?\)/g, "")
+        .replace(/\b(inc|llc|ltd|limited|gmbh|ag|corp|corporation|co|plc|group|technologies|tech|labs|solutions|services|software)\b\.?/g, "")
+        .trim()
+        .replace(/\s+/g, " ");
+    }
+
+    function extractEmployerDomainCandidates(url, companyName = "", location = "") {
+      const candidates = [];
+      const rawKey = String(companyName || "").toLowerCase().trim();
+      const cleanKey = _cleanCompanyKey(companyName);
+
+      if (VERIFIED_COMPANY_DOMAINS[rawKey]) candidates.push(VERIFIED_COMPANY_DOMAINS[rawKey]);
+      if (VERIFIED_COMPANY_DOMAINS[cleanKey] && !candidates.includes(VERIFIED_COMPANY_DOMAINS[cleanKey])) {
+        candidates.push(VERIFIED_COMPANY_DOMAINS[cleanKey]);
+      }
+
+      // Check direct employer host in URL (ignoring third-party job board hosts)
+      if (url) {
+        try {
+          const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+          if (!BOARD_DOMAINS.some(d => host === d || host.endsWith("." + d))) {
+            if (!candidates.includes(host)) candidates.push(host);
+          }
+        } catch {}
+      }
+
+      // Smart domain guesses — try .de first for German GmbH/AG employers, then .com / .io
+      const isGerman = /\b(gmbh|ag|ug|kg)\b/i.test(String(companyName || "")) || /\b(germany|berlin|munich|münchen|hamburg|frankfurt|köln|mülheim|mainz|augsburg)\b/i.test(String(location || ""));
+      const compact = cleanKey.replace(/[^a-z0-9]/g, "");
+      const hyphen = cleanKey.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const tlds = isGerman ? ["de", "com", "io"] : ["com", "io", "de"];
+      if (compact.length >= 3) {
+        for (const tld of tlds) {
+          const cand = `${compact}.${tld}`;
+          if (!candidates.includes(cand)) candidates.push(cand);
+        }
+        if (hyphen !== compact && hyphen.length >= 4) {
+          const hCand = `${hyphen}.${tlds[0]}`;
+          if (!candidates.includes(hCand)) candidates.push(hCand);
+        }
+      }
+      return candidates.slice(0, 4);
+    }
+
+    function handleLogoError(imgEl, chainJson) {
+      let chain = [];
+      try { chain = JSON.parse(chainJson); } catch {}
+      const idx = parseInt(imgEl.dataset.idx || "0", 10) + 1;
+      if (idx < chain.length) {
+        imgEl.dataset.idx = String(idx);
+        imgEl.src = chain[idx];
+      } else {
+        imgEl.style.display = "none";
+        if (imgEl.nextElementSibling) imgEl.nextElementSibling.style.display = "grid";
+      }
+    }
+
+    function handleLogoLoad(imgEl, chainJson) {
+      // Google Favicon returns a tiny 16x16 generic globe when no real logo exists — skip it!
+      if (imgEl.src.includes("google.com/s2/favicons") && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16) {
+        handleLogoError(imgEl, chainJson);
+      }
+    }
+
+    function companyLogoHtml(company, applicationUrl, size = 44, location = "") {
+      const rawKey = String(company || "").toLowerCase().trim();
+      const cleanKey = _cleanCompanyKey(company);
+      const initials = esc(companyInitials(company));
+      const szStyle = `width:${size}px;height:${size}px;min-width:${size}px;`;
+      const imgSz = size <= 24 ? "width:100%;height:100%;" : "";
+
+      const chain = [];
+      // 1. Official authentic colored brand mark (Simple Icons — never inverted)
+      const simpleSlug = VERIFIED_SIMPLE_ICONS[rawKey] || VERIFIED_SIMPLE_ICONS[cleanKey] || VERIFIED_SIMPLE_ICONS[cleanKey.split(" ")[0]];
+      if (simpleSlug) chain.push(`https://cdn.simpleicons.org/${simpleSlug}`);
+
+      // 2. Real employer domain icons via Google 128px Favicons ONLY (no DuckDuckGo gray '>' placeholder!)
+      const domains = extractEmployerDomainCandidates(applicationUrl, company, location);
+      for (const dom of domains) {
+        chain.push(`https://www.google.com/s2/favicons?sz=128&domain=${encodeURIComponent(dom)}`);
+      }
+
+      if (!chain.length) {
+        return `<div class="co-logo" style="${szStyle}" title="${esc(company)}">
+          <div class="co-logo-fallback" style="font-size:${Math.max(9, Math.floor(size*0.34))}px;">${initials}</div>
+        </div>`;
+      }
+
+      const chainAttr = esc(JSON.stringify(chain));
+      return `<div class="co-logo" style="${szStyle}" title="${esc(company)}">
+        <img src="${chain[0]}" alt="${initials}" loading="lazy" data-idx="0" style="${imgSz}"
+          onload="handleLogoLoad(this, '${chainAttr}')"
+          onerror="handleLogoError(this, '${chainAttr}')" />
+        <div class="co-logo-fallback" style="display:none; font-size:${Math.max(9, Math.floor(size*0.34))}px;">${initials}</div>
+      </div>`;
+    }
+
+    function roleIconSvg(roleTitle) {
+      const t = String(roleTitle || "").toLowerCase();
+      if (t.includes("data engineer") || t.includes("database")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`;
+      }
+      if (t.includes("ai") || t.includes("machine learning") || t.includes("scientist")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>`;
+      }
+      if (t.includes("software") || t.includes("developer") || t.includes("backend")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+      }
+      if (t.includes("devops") || t.includes("cloud")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+      }
+      if (t.includes("product") || t.includes("design")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>`;
+      }
+      if (t.includes("business") || t.includes("growth") || t.includes("analyst") || t.includes("marketing")) {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`;
+      }
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`;
+    }
+
+    // ---- Public Real-Time Data ----
+    async function loadPublicOverview(refresh = false) {
+      try {
+        const data = await api(`/public/overview${refresh ? "?refresh=true" : ""}`);
+        document.getElementById("stat-live-jobs").textContent = data.live_jobs_count;
+        document.getElementById("stat-companies").textContent = data.companies_count;
+        document.getElementById("stat-remote").textContent = data.remote_jobs_count;
+        document.getElementById("stat-sources").textContent = data.sources.length;
+        document.getElementById("stat-verified").textContent = data.verified_jobs_count || 0;
+        const vStrip = document.getElementById("verified-companies-strip");
+        const vList = document.getElementById("verified-companies-list");
+        if (data.verified_companies?.length) {
+          vList.innerHTML = data.verified_companies.map(c => `
+            <button class="verified-co-btn"
+              onclick="document.getElementById('hero-q').value='${esc(c)}'; searchPublicJobs(false); scrollToId('live-jobs-section');">
+              ${companyLogoHtml(c, "", 20)}
+              <span>${esc(c)}</span>
+            </button>`).join("");
+          vStrip.classList.remove("hidden");
+        } else {
+          vStrip.classList.add("hidden");
+        }
+        document.getElementById("last-synced-label").textContent = data.last_synced_at
+          ? `Updated ${new Date(data.last_synced_at).toLocaleString()} (${data.sources.map(s => `${s.name}: ${s.count}`).join(", ")})`
+          : "No live sync recorded yet — click Refresh Live Data.";
+        liveTopRoles = data.top_roles || [];
+        liveVerifiedCompanies = data.verified_companies || [];
+        renderLiveRolesGrid();
+      } catch (e) {
+        document.getElementById("last-synced-label").textContent = "Could not load live overview.";
+      }
+    }
+
+    let liveTopRoles = [];
+    let liveVerifiedCompanies = [];
+    let showAllRolesMobile = false;
+    const MOBILE_ROLES_LIMIT = 6;
+    let acActiveIdx = -1;
+
+    function hideAllPopups() {
+      document.querySelectorAll(".ac-popup").forEach(p => p.classList.add("hidden"));
+      acActiveIdx = -1;
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".ac-wrap")) hideAllPopups();
+    });
+
+    function buildRoleSuggestions(rawQuery, rolesOnly = false) {
+      const q = String(rawQuery || "").toLowerCase().trim();
+      const items = [];
+      const seen = new Set();
+
+      const add = (label, meta, kind, value, kindTag = "role") => {
+        const key = `${kindTag}|${label.toLowerCase()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        items.push({ label, meta, kind, value });
+      };
+
+      // 1. Live role categories (from real API overview)
+      for (const r of liveTopRoles) {
+        if (!q || r.title.toLowerCase().includes(q)) {
+          add(r.title, `${r.count} live listing${r.count === 1 ? "" : "s"}`, "Role", r.title.split("/")[0].trim(), "role");
+        }
+      }
+      // 2. Canonical career roles (from /api/v1/careers)
+      for (const c of obCareers) {
+        if (!q || c.title.toLowerCase().includes(q) || (c.category || "").toLowerCase().includes(q)) {
+          add(c.title, c.category || "Career Role", "Role", c.title, "role");
+        }
+      }
+      if (!rolesOnly) {
+        // 3. Verified global companies
+        for (const co of liveVerifiedCompanies) {
+          if (q && co.toLowerCase().includes(q)) {
+            add(co, "Verified Employer", "Company", co, "company");
+          }
+        }
+        // 4. Matching live job titles
+        for (const j of publicJobs) {
+          if (q && j.title.toLowerCase().includes(q)) {
+            add(j.title, `${j.company} • ${j.location}`, "Job", j.title, "job");
+          }
+        }
+        // 5. Matching skills
+        for (const sk of obSkills) {
+          if (q && sk.name.toLowerCase().includes(q)) {
+            add(sk.name, sk.category || "Skill", "Skill", sk.name, "skill");
+          }
+        }
+      }
+      return items.slice(0, 8);
+    }
+
+    async function showRoleSuggest(inputId, popupId, rolesOnly) {
+      const input = document.getElementById(inputId);
+      const popup = document.getElementById(popupId);
+      if (!input || !popup) return;
+      if (!obCareers.length) obCareers = await api("/careers").catch(() => []);
+      if (!rolesOnly && !obSkills.length) obSkills = await api("/skills").catch(() => []);
+
+      const list = buildRoleSuggestions(input.value, rolesOnly);
+      acActiveIdx = -1;
+      if (!list.length) {
+        popup.classList.add("hidden");
+        return;
+      }
+      popup.innerHTML = list.map((it, i) => `
+        <button type="button" class="ac-item" data-idx="${i}"
+          onmousedown="event.preventDefault(); pickRoleSuggest('${inputId}', '${popupId}', '${esc(it.value).replace(/'/g, "\\'")}', ${rolesOnly})">
+          <div style="min-width:0; flex:1;">
+            <strong>${esc(it.label)}</strong>
+            <span class="ac-meta">${esc(it.meta)}</span>
+          </div>
+          <span class="ac-kind">${esc(it.kind)}</span>
+        </button>
+      `).join("");
+      popup.classList.remove("hidden");
+    }
+
+    function pickRoleSuggest(inputId, popupId, value, rolesOnly) {
+      document.getElementById(inputId).value = value;
+      document.getElementById(popupId).classList.add("hidden");
+      acActiveIdx = -1;
+      if (rolesOnly) {
+        if (!obPrefs.roleTitles.includes(value)) obPrefs.roleTitles.push(value);
+        const match = obCareers.find(c => c.title.toLowerCase() === value.toLowerCase());
+        if (match && !obPrefs.roleIds.includes(match.id)) obPrefs.roleIds.push(match.id);
+        renderObRoles();
+        toast(`Selected role: ${value}`);
+      } else {
+        searchPublicJobs(false);
+        scrollToId("live-jobs-section");
+      }
+    }
+
+    function handleSuggestKey(event, inputId, popupId, rolesOnly) {
+      const popup = document.getElementById(popupId);
+      if (!popup || popup.classList.contains("hidden")) return;
+      const items = [...popup.querySelectorAll(".ac-item")];
+      if (!items.length) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        acActiveIdx = (acActiveIdx + 1) % items.length;
+        items.forEach((el, i) => el.classList.toggle("active", i === acActiveIdx));
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        acActiveIdx = (acActiveIdx - 1 + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle("active", i === acActiveIdx));
+      } else if (event.key === "Escape") {
+        popup.classList.add("hidden");
+      } else if (event.key === "Enter" && acActiveIdx >= 0) {
+        event.preventDefault();
+        items[acActiveIdx].dispatchEvent(new MouseEvent("mousedown"));
+      }
+    }
+
+    function renderLiveRolesGrid() {
+      const grid = document.getElementById("live-roles-grid");
+      const moreWrap = document.getElementById("live-roles-more-wrap");
+      if (!liveTopRoles.length) {
+        moreWrap.innerHTML = "";
+        grid.innerHTML = `<div class="card card-stone muted">No live role categories yet. Check internet connectivity and click Refresh Live Data.</div>`;
+        return;
+      }
+      const isMobile = window.innerWidth <= 820;
+      const limit = (isMobile && !showAllRolesMobile) ? MOBILE_ROLES_LIMIT : liveTopRoles.length;
+      const visible = liveTopRoles.slice(0, limit);
+      const remaining = liveTopRoles.length - visible.length;
+
+      grid.innerHTML = visible.map(r => {
+        const bg = jobBgImage(r.title, true);
+        return `
+        <div class="role-tile"
+          style="background-image: linear-gradient(95deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 65%, rgba(255,255,255,0.62) 100%), url('${bg}');"
+          onclick="document.getElementById('hero-q').value='${esc(r.title.split('/')[0].trim())}'; searchPublicJobs(false); scrollToId('live-jobs-section');">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="role-icon-box">${roleIconSvg(r.title)}</div>
+            <div>
+              <strong>${esc(r.title)}</strong><br />
+              <span>${r.count} live listing${r.count === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+          <span style="font-size:18px; color:var(--ink);">→</span>
+        </div>`;
+      }).join("");
+
+      if (isMobile && remaining > 0) {
+        moreWrap.innerHTML = `<button class="btn btn-outline btn-sm" onclick="showAllRolesMobile = true; renderLiveRolesGrid();">See More Roles (${remaining} more) →</button>`;
+      } else if (isMobile && showAllRolesMobile && liveTopRoles.length > MOBILE_ROLES_LIMIT) {
+        moreWrap.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="showAllRolesMobile = false; renderLiveRolesGrid(); scrollToId('live-roles-section');">Show Less ↑</button>`;
+      } else {
+        moreWrap.innerHTML = "";
+      }
+    }
+
+    window.addEventListener("resize", () => { if (liveTopRoles.length) renderLiveRolesGrid(); });
+
+    const INITIAL_JOBS_COUNT = 10;
+    let showAllJobs = false;
+    let verifiedOnly = false;
+
+    function toggleVerifiedOnly() {
+      verifiedOnly = !verifiedOnly;
+      const btn = document.getElementById("btn-verified-filter");
+      btn.className = verifiedOnly ? "btn btn-sm" : "btn btn-ghost btn-sm";
+      searchPublicJobs(false);
+    }
+
+    function renderPublicJobsGrid() {
+      const grid = document.getElementById("public-jobs-grid");
+      const moreWrap = document.getElementById("jobs-show-more-wrap");
+      const countLbl = document.getElementById("jobs-count-label");
+
+      if (!publicJobs.length) {
+        countLbl.textContent = "0 live listings";
+        moreWrap.innerHTML = "";
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; padding:42px;">
+          <h3 style="margin-bottom:8px;">No live jobs matched right now</h3>
+          <p class="muted" style="margin-bottom:16px;">Try clearing filters or refreshing live opportunities.</p>
+          <button class="btn btn-sm" onclick="document.getElementById('hero-q').value=''; searchPublicJobs(true);">Refresh Live Data</button>
+        </div>`;
+        return;
+      }
+
+      const visible = showAllJobs ? publicJobs : publicJobs.slice(0, INITIAL_JOBS_COUNT);
+      const remaining = publicJobs.length - visible.length;
+      countLbl.textContent = `Showing ${visible.length} of ${publicJobs.length} live listing${publicJobs.length === 1 ? "" : "s"}`;
+
+      grid.innerHTML = visible.map(j => {
+        const bg = jobBgImage(`${j.title} ${j.classified_role_title || ""} ${(j.skills_preview || []).join(" ")}`, j.is_remote);
+        return `
+        <div class="card card-hover job-card"
+          style="background-image: linear-gradient(175deg, rgba(255,255,255,0.93) 0%, rgba(255,255,255,0.88) 55%, rgba(255,255,255,0.96) 100%), url('${bg}');">
+          <div>
+            <div class="between" style="align-items:flex-start; margin-bottom:12px;">
+              ${j.is_verified_employer
+                ? `<span class="tag tag-dark">✓ Verified Employer</span>`
+                : `<span class="tag tag-live">● ${esc(j.source_platform)} Live</span>`}
+              ${j.is_remote ? `<span class="tag">Remote</span>` : `<span class="tag">${esc(j.employment_type.replace("_", " "))}</span>`}
+            </div>
+            <div class="job-title-row">
+              ${companyLogoHtml(j.company, j.application_url, 44, j.location)}
+              <div style="flex:1; min-width:0;">
+                <h3 style="font-size:16px; font-weight:800; line-height:1.25; margin-bottom:3px;">${esc(j.title)}</h3>
+                <div style="font-size:13px; font-weight:600; color:var(--ink-soft);">${esc(j.company)}</div>
+              </div>
+            </div>
+            <div class="job-meta">
+              <span>${esc(j.location)}</span>
+              ${j.posted_at ? `<span>• ${new Date(j.posted_at).toLocaleDateString()}</span>` : ""}
+            </div>
+            ${j.skills_preview?.length ? `<div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:5px;">
+              ${j.skills_preview.map(s => `<span class="tag">${esc(s)}</span>`).join("")}
+            </div>` : ""}
+          </div>
+          <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="muted" style="font-size:11px; white-space:nowrap;">${token && currentUser ? "Full description ready" : "Sign in to view"}</span>
+            <button class="btn btn-sm" style="white-space:nowrap;" onclick="gateViewJob('${j.id}', '${esc(j.title).replace(/'/g, "\\'")}')">View Description →</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      if (remaining > 0) {
+        moreWrap.innerHTML = `<button class="btn btn-outline" onclick="showAllJobs = true; renderPublicJobsGrid();">Show More Jobs (${remaining} more) →</button>`;
+      } else if (publicJobs.length > INITIAL_JOBS_COUNT) {
+        moreWrap.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="showAllJobs = false; renderPublicJobsGrid(); scrollToId('live-jobs-section');">Show Less ↑</button>`;
+      } else {
+        moreWrap.innerHTML = "";
+      }
+    }
+
+    function clearSearchFilters() {
+      document.getElementById("hero-q").value = "";
+      document.getElementById("hero-type").value = "";
+      document.getElementById("hero-remote").value = "";
+      verifiedOnly = false;
+      const vBtn = document.getElementById("btn-verified-filter");
+      if (vBtn) vBtn.className = "btn btn-ghost btn-sm";
+      searchPublicJobs(false);
+    }
+
+    async function searchPublicJobs(refresh = false) {
+      const q = document.getElementById("hero-q").value.trim();
+      const type = document.getElementById("hero-type").value;
+      const remote = document.getElementById("hero-remote").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (type) params.set("employment_type", type);
+      if (remote) params.set("is_remote", remote);
+      if (verifiedOnly) params.set("verified_only", "true");
+      if (refresh) params.set("refresh", "true");
+
+      showAllJobs = false;
+      const grid = document.getElementById("public-jobs-grid");
+      document.getElementById("jobs-show-more-wrap").innerHTML = "";
+      grid.innerHTML = `<div class="card muted">Fetching live opportunities…</div>`;
+
+      try {
+        const res = await api(`/public/jobs?${params.toString()}`);
+        publicJobs = res.items || [];
+        document.getElementById("jobs-heading").textContent = q ? `Results for "${q}"` : "Open Live Positions";
+
+        renderPublicJobsGrid();
+        if (refresh) loadPublicOverview(false);
+      } catch (e) {
+        grid.innerHTML = `<div class="card">${esc(e.message)}</div>`;
+      }
+    }
+
+    // ---- Full Job Description Modal (Authenticated!) ----
+    async function openJobDescriptionModal(jobId) {
+      openModal(`<div class="muted">Loading full live job description…</div>`);
+      try {
+        const job = await api(`/jobs/${jobId}`);
+        let matchHtml = "";
+        if (currentUser?.user?.is_premium) {
+          const m = await api(`/jobs/${jobId}/match`).catch(() => null);
+          if (m) {
+            matchHtml = `<div style="background:var(--surface); border-left:3px solid var(--green); padding:14px; margin:16px 0;">
+              <div class="between">
+                <strong>Skill Alignment Score: ${m.match_score}%</strong>
+                <span class="muted">Req ${m.required_coverage}% • Pref ${m.preferred_coverage}%</span>
+              </div>
+              <p class="soft" style="margin-top:6px;">${esc(m.explanation)}</p>
+              <div class="muted" style="font-size:11px; margin-top:4px;">${esc(m.disclaimer)}</div>
+            </div>`;
+          }
+        } else {
+          matchHtml = `<div class="intent-banner" style="margin:16px 0;">
+            Upgrade to <strong>Premium</strong> to view your exact weighted skill-match percentage and gap breakdown for this listing.
+            <button class="btn btn-sm" style="margin-left:10px;" onclick="closeModal(); showView('plans');">View Plans</button>
+          </div>`;
+        }
+
+        openModal(`
+          <div class="between" style="margin-bottom:10px;">
+            <span class="tag tag-live">● ${esc(job.source_platform)} Live</span>
+            <button class="btn btn-ghost btn-sm" onclick="closeModal()">Close ✕</button>
+          </div>
+          <div class="job-title-row" style="margin-bottom:12px;">
+            ${companyLogoHtml(job.company, job.application_url, 52)}
+            <div>
+              <h2 style="font-size:23px; font-weight:900; line-height:1.2; margin-bottom:3px;">${esc(job.title)}</h2>
+              <div class="soft"><strong>${esc(job.company)}</strong> • ${esc(job.location)} • ${esc(job.employment_type.replace("_", " "))}</div>
+            </div>
+          </div>
+          ${matchHtml}
+          <div style="margin:16px 0;">
+            <h4 style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Extracted Skills</h4>
+            <div class="row">${(job.required_skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join("") || '<span class="muted">No taxonomy skills detected</span>'}</div>
+          </div>
+          <div style="margin:18px 0;">
+            <h4 style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Full Employer Description</h4>
+            <div style="font-size:14px; line-height:1.65; white-space:pre-line; color:var(--ink-soft);">${esc(job.description)}</div>
+          </div>
+          <div class="row" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line);">
+            <a href="${esc(job.application_url)}" target="_blank" class="btn">Apply on ${esc(job.source_platform)} ↗</a>
+            <button class="btn btn-outline" onclick="closeModal(); activeWsTab='analyzer'; showView('workspace'); setTimeout(()=>runDescriptionAnalysis('${esc(job.title).replace(/'/g,"\\'")}', ${JSON.stringify(job.description)}), 120);">Analyze Skill Gap</button>
+          </div>
+        `);
+      } catch (e) {
+        openModal(`<p>${esc(e.message)}</p><button class="btn btn-sm" style="margin-top:12px;" onclick="closeModal()">Close</button>`);
+      }
+    }
+
+    let wsRenderSeq = 0;
+
+    // ---- Workspace Tabs ----
+    function openWsTab(tab) {
+      activeWsTab = tab;
+      document.querySelectorAll(".ws-tab[data-ws]").forEach(b => b.classList.toggle("active", b.dataset.ws === tab));
+      syncMobileNavActive("workspace");
+      renderWsTab();
+    }
+
+    async function runDescriptionAnalysis(title, description) {
+      try {
+        lastJdResult = await api("/skills/analyse-description", {
+          method: "POST",
+          body: JSON.stringify({ title, description }),
+        });
+        activeWsTab = "analyzer";
+        showView("workspace");
+        renderWsTab();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function renderWsTab() {
+      const seq = ++wsRenderSeq;
+      const tab = activeWsTab;
+      const root = document.getElementById("ws-content");
+      document.querySelectorAll(".ws-tab[data-ws]").forEach(b => b.classList.toggle("active", b.dataset.ws === tab));
+
+      if (!currentUser) {
+        openAuthView("login", "Please sign in to access your workspace.");
+        return;
+      }
+
+      // Immediately clear previous tab HTML so UI visibly switches on every click
+      root.innerHTML = `<div class="card card-stone muted">Loading ${esc(tab)}…</div>`;
+
+      try {
+      if (tab === "analyzer") {
+        const resHtml = lastJdResult ? `
+          <div class="card card-stone" style="margin-top:20px;">
+            <div class="between">
+              <div>
+                <div class="section-eyebrow">Live Analysis Result</div>
+                <h3 style="font-size:20px;">${esc(lastJdResult.title)}</h3>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:32px; font-weight:900;">${lastJdResult.match_percentage}%</div>
+                <div class="muted">${lastJdResult.matched_skills.length}/${lastJdResult.extracted_skill_count} skills matched</div>
+              </div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${lastJdResult.match_percentage}%;"></div></div>
+            <div class="grid grid-2" style="margin-top:16px;">
+              <div>
+                <h4 style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--green); margin-bottom:8px;">Matched Skills</h4>
+                ${lastJdResult.matched_skills.map(s => `<span class="tag tag-live" style="margin:3px;">${esc(s.name)} (${s.user_proficiency}%)</span>`).join("") || '<span class="muted">None matched yet — upload a resume or add skills.</span>'}
+              </div>
+              <div>
+                <h4 style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--crimson); margin-bottom:8px;">Missing Skills</h4>
+                ${lastJdResult.missing_skills.map(s => `<span class="tag tag-crimson" style="margin:3px;">${esc(s.name)}</span>`).join("") || '<span class="muted">You cover every extracted skill!</span>'}
+              </div>
+            </div>
+            ${lastJdResult.recommended_resources?.length ? `
+              <h4 style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px;">Recommended Learning Resources</h4>
+              <div class="grid grid-2">${lastJdResult.recommended_resources.map(r => `
+                <div class="card" style="padding:14px;">
+                  <div class="between"><strong style="font-size:13px;">${esc(r.title)}</strong><span class="tag">${r.is_free ? "Free" : "Paid"}</span></div>
+                  <div class="muted" style="font-size:12px;">${esc(r.provider)} • ${esc(r.difficulty)}</div>
+                  <a href="${esc(r.url)}" target="_blank" style="font-size:12px; font-weight:700; display:inline-block; margin-top:6px;">Open Resource ↗</a>
+                </div>
+              `).join("")}</div>
+            ` : ""}
+            ${lastJdResult.roadmap_updated ? `
+              <div style="margin-top:16px; padding:14px 16px; background:#f0fdfa; border-left:3px solid var(--green);">
+                <strong style="font-size:13px;">✓ Personalised system rebuilt for "${esc(lastJdResult.title)}"</strong>
+                <div class="muted" style="font-size:12px; margin:4px 0 10px;">
+                  Your Roadmap, Skill Assessments, Ranked Courses, and What-If Simulator are now tailored to the ${lastJdResult.missing_skills.length} missing skill(s) from this description.
+                </div>
+                <div class="row">
+                  <button class="btn btn-sm" onclick="openWsTab('roadmap')">Open My Roadmap →</button>
+                  <button class="btn btn-outline btn-sm" onclick="openWsTab('assessments')">Take Skill Assessments →</button>
+                  <button class="btn btn-ghost btn-sm" onclick="openWsTab('simulator')">Simulate Impact →</button>
+                </div>
+              </div>` : ""}
+            <p class="muted" style="font-size:11px; margin-top:12px;">${esc(lastJdResult.disclaimer)}</p>
+          </div>` : "";
+
+        root.innerHTML = `
+          <div class="card">
+            <h2 style="font-size:20px; margin-bottom:6px;">Real-Time Job Description Analyzer</h2>
+            <p class="soft">Paste any real job description below to extract required skills live and compare against your saved profile.</p>
+            <label class="field">Role / Job Title</label>
+            <input class="ctrl" id="ws-jd-title" value="${esc(lastJdResult?.title || "")}" placeholder="e.g. Data Engineer" />
+            <label class="field">Job Description Text</label>
+            <textarea class="ctrl" id="ws-jd-text" rows="5" placeholder="Paste full job description here…"></textarea>
+            <button class="btn" style="margin-top:14px;" onclick="runDescriptionAnalysis(document.getElementById('ws-jd-title').value || 'Target Position', document.getElementById('ws-jd-text').value)">Analyze Now →</button>
+          </div>
+          ${resHtml}
+        `;
+      } else if (tab === "resume") {
+        const [mySkills, allSkills] = await Promise.all([api("/skills/my"), api("/skills")]);
+        if (seq !== wsRenderSeq) return;
+        const myIds = new Set(mySkills.map(s => s.skill_id));
+        const previewHtml = parsedResume ? `
+          <div style="margin-top:16px; border-left:3px solid var(--green); background:var(--surface); padding:14px;">
+            <strong>Extracted ${(parsedResume.parsed_data?.skills || []).length} skill(s) from ${esc(parsedResume.original_filename)}</strong>
+            <div style="margin:10px 0; display:flex; flex-wrap:wrap; gap:6px;">
+              ${(parsedResume.parsed_data?.skills || []).map(s => `<span class="tag">${esc(s.name)} (${esc(s.matched_term)})</span>`).join("")}
+            </div>
+            <button class="btn btn-sm" onclick="confirmParsedResume()">Confirm &amp; Save to Profile</button>
+          </div>` : "";
+
+        root.innerHTML = `<div class="grid grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:6px;">Upload Resume (PDF / DOCX)</h3>
+            <p class="muted">Normalises aliases automatically (Postgres → PostgreSQL, Spark → Apache Spark, AWS → AWS). Nothing is saved until you confirm.</p>
+            <label style="display:flex; gap:8px; align-items:center; margin-top:14px; font-size:13px;">
+              <input type="checkbox" id="ws-consent" /> I consent to parsing my resume for skill extraction.
+            </label>
+            <input type="file" id="ws-file" accept=".pdf,.docx" class="ctrl" style="margin-top:12px;" />
+            <button class="btn" style="margin-top:12px;" onclick="wsUploadResume()">Parse Resume</button>
+            ${previewHtml}
+          </div>
+          <div class="card">
+            <div class="between" style="margin-bottom:8px;">
+              <h3>Saved Skill Profile (${mySkills.length})</h3>
+              ${mySkills.length ? `<button class="btn btn-ghost btn-sm" onclick="wsClearSkills()">Clear All</button>` : ""}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+              ${mySkills.map(s => `<span class="tag ${s.is_verified ? "tag-live" : ""}">${esc(s.name)} ${s.proficiency_level}% ${s.is_verified ? "✓" : ""}</span>`).join("") || '<span class="muted">No skills saved yet.</span>'}
+            </div>
+            <label class="field">Add Skill Manually</label>
+            <div class="row">
+              <select class="ctrl" id="ws-add-skill" style="flex:1;">
+                ${allSkills.filter(s => !myIds.has(s.id)).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}
+              </select>
+              <input class="ctrl" id="ws-add-prof" type="number" value="60" min="10" max="100" style="width:90px;" />
+              <button class="btn btn-sm" onclick="wsAddSkill()">Add</button>
+            </div>
+          </div>
+        </div>`;
+      } else if (tab === "roadmap") {
+        if (!currentUser.user.is_premium) {
+          root.innerHTML = premiumLockCard("Adaptive Learning Roadmap & Courses", "Unlock dynamic prerequisite-ordered roadmaps, ranked courses, and YouTube tutorial recommendations.");
+          return;
+        }
+        const rm = await api("/roadmap").catch(e => (e.status === 404 ? null : Promise.reject(e)));
+        if (seq !== wsRenderSeq) return;
+        if (!rm) {
+          root.innerHTML = `<div class="card card-stone" style="text-align:center; padding:44px;">
+            <h3 style="margin-bottom:8px;">No Personalised Roadmap Yet</h3>
+            <p class="muted" style="max-width:520px; margin:0 auto 18px;">Paste a real job description in <strong>Analyze Description</strong> to generate a tailored roadmap, ranked courses, assessments, and What-If simulation strictly for that role.</p>
+            <div class="row" style="justify-content:center;">
+              <button class="btn" onclick="openWsTab('analyzer')">Analyze a Job Description →</button>
+              <button class="btn btn-outline" onclick="wsRegenRoadmap()">Generate from My Role &amp; Skills</button>
+            </div>
+          </div>`;
+          return;
+        }
+        const courses = await api("/resources/courses");
+        if (seq !== wsRenderSeq) return;
+        root.innerHTML = `<div class="grid grid-2">
+          <div class="card">
+            <div class="between" style="gap:8px;">
+              <h3>${esc(rm.title)}</h3>
+              <div class="row">
+                <button class="btn btn-ghost btn-sm" onclick="wsRegenRoadmap()">Regenerate</button>
+                <button class="btn btn-ghost btn-sm" onclick="wsClearRoadmap()">Clear</button>
+              </div>
+            </div>
+            <div class="muted">${rm.completion_pct}% done • ~${rm.estimated_weeks} weeks (${rm.weekly_hours}h/wk) • ${rm.total_estimated_hours}h total</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${rm.completion_pct}%;"></div></div>
+            ${rm.phases.map(p => `<h4 style="margin:14px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:0.08em;">${esc(p.title)}</h4>
+              ${p.tasks.map(t => `<div style="border:1px solid var(--line); padding:12px; margin-bottom:8px; background:var(--surface);">
+                <div class="between"><strong style="font-size:13px;">Wk ${t.week_number}: ${esc(t.title)}</strong><span class="tag ${t.status === 'verified' ? 'tag-live' : t.status === 'needs_revision' ? 'tag-crimson' : ''}">${esc(t.status)}</span></div>
+                <div class="muted" style="font-size:12px; margin:5px 0;">${esc(t.practical_exercise)}</div>
+                <div class="row" style="margin-top:8px;">
+                  ${t.status !== "verified" && t.status !== "completed" ? `<button class="btn btn-sm" onclick="wsCompleteTask('${t.id}')">Mark Complete</button>` : ""}
+                  ${t.skill_name ? `<a class="btn btn-ghost btn-sm" target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.skill_name + ' tutorial')}">YouTube ↗</a>` : ""}
+                  ${t.skill_name ? `<button class="btn btn-outline btn-sm" onclick="openWsTab('assessments')">Verify Skill</button>` : ""}
+                </div>
+              </div>`).join("")}`).join("")}
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:4px;">Ranked Learning Resources</h3>
+            <div class="muted" style="margin-bottom:10px;">Ordered for your active roadmap: <strong>${esc(rm.title)}</strong></div>
+            ${courses.slice(0, 10).map(c => `<div style="border-bottom:1px solid var(--line); padding:12px 0;">
+              <div class="between"><strong>${esc(c.title)}</strong><span class="tag ${c.is_free ? "tag-live" : "tag-gold"}">${c.is_free ? "Free" : "₹" + (c.price ?? "?")}</span></div>
+              <div class="muted" style="font-size:12px;">${esc(c.provider)} • ${esc(c.difficulty)} • Match ${c.recommendation_score} • ${esc((c.skills || []).join(", "))}</div>
+              <a href="${esc(c.url)}" target="_blank" style="font-size:12px; font-weight:700;">Open resource ↗</a>
+            </div>`).join("")}
+          </div>
+        </div>`;
+      } else if (tab === "assessments") {
+        if (!currentUser.user.is_premium) {
+          root.innerHTML = premiumLockCard("Skill Assessments & Verified Badges", "Validate your skills with curated assessments. Failing recommends revision instead of falsely marking mastery.");
+          return;
+        }
+        const [list, rm] = await Promise.all([
+          api("/assessments?active_only=true"),
+          api("/roadmap").catch(() => null),
+        ]);
+        if (seq !== wsRenderSeq) return;
+        if (!list.length) {
+          root.innerHTML = `<div class="card card-stone" style="text-align:center; padding:44px;">
+            <h3 style="margin-bottom:8px;">No Skill Assessments Queued Yet</h3>
+            <p class="muted" style="max-width:520px; margin:0 auto 18px;">Analyze a job description first so we generate targeted assessments strictly for your missing skills.</p>
+            <button class="btn" onclick="openWsTab('analyzer')">Analyze a Job Description →</button>
+          </div>`;
+          return;
+        }
+        root.innerHTML = `
+          ${rm ? `<div class="intent-banner">Assessments generated for your active roadmap: <strong>${esc(rm.title)}</strong>. Pass any quiz (70%+) to mark that skill <strong>Verified</strong>.</div>` : ""}
+          <div class="grid grid-2">${list.map(a => `<div class="card" style="border-color:var(--ink); border-width:1px;">
+            <div class="between">
+              <h3>${esc(a.title)}</h3>
+              <span class="tag tag-gold">Current Goal</span>
+            </div>
+            <div class="muted" style="margin:6px 0;">${esc(a.skill_name)} • ${a.question_count} questions • Pass ${a.passing_score}%</div>
+            <button class="btn btn-sm" onclick="wsStartQuiz('${a.id}')">Start Quiz →</button>
+          </div>`).join("")}</div>`;
+      } else if (tab === "simulator") {
+        if (!currentUser.user.is_premium) {
+          root.innerHTML = premiumLockCard("What-If Career Simulator", "Preview how learning additional skills affects your match score against live job listings.");
+          return;
+        }
+        const rm = await api("/roadmap").catch(() => null);
+        if (seq !== wsRenderSeq) return;
+        const rmTasks = (rm?.phases || []).flatMap(p => p.tasks).filter(t => t.skill_id && t.skill_name);
+        let cands = [];
+        if (lastJdResult?.missing_skills?.length) {
+          cands = lastJdResult.missing_skills.map(s => ({ skill_id: s.skill_id, name: s.name }));
+        } else if (rmTasks.length) {
+          cands = rmTasks.map(t => ({ skill_id: t.skill_id, name: t.skill_name }));
+        }
+        const seenSim = new Set();
+        cands = cands.filter(c => { if (seenSim.has(c.skill_id)) return false; seenSim.add(c.skill_id); return true; });
+
+        if (!cands.length) {
+          root.innerHTML = `<div class="card card-stone" style="text-align:center; padding:44px;">
+            <h3 style="margin-bottom:8px;">No Job Description Analyzed Yet</h3>
+            <p class="muted" style="max-width:520px; margin:0 auto 18px;">Paste a job description first so you can simulate learning the exact missing skills for that role.</p>
+            <button class="btn" onclick="openWsTab('analyzer')">Analyze a Job Description →</button>
+          </div>`;
+          return;
+        }
+
+        root.innerHTML = `<div class="card">
+          <h3>What-If Skill Simulator</h3>
+          <p class="muted" style="margin:6px 0 12px;">
+            Showing missing skills for <strong>${esc(lastJdResult?.title || rm?.title || "your analyzed role")}</strong>. Select skills to estimate impact.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            ${cands.map(s => `<label class="tag" style="cursor:pointer; font-size:12px; padding:7px 12px;">
+              <input type="checkbox" class="ws-sim-chk" value="${s.skill_id}" checked /> ${esc(s.name)}
+            </label>`).join("")}
+          </div>
+          <button class="btn" onclick="wsRunSim()">Simulate Impact</button>
+          <div id="ws-sim-out" style="margin-top:16px;"></div>
+        </div>`;
+      } else if (tab === "plans") {
+        const plans = await api("/subscriptions/plans");
+        if (seq !== wsRenderSeq) return;
+        root.innerHTML = `
+          <div class="intent-banner">Development Sandbox Mode: activating a test plan charges <strong>₹0</strong>. Production builds verify purchases via Google Play Billing.</div>
+          <div class="grid grid-3">${plans.map(p => {
+            const isCur = currentUser.subscription_plan_code === p.code;
+            return `<div class="card" style="${p.code === 'premium_annual' ? 'border-color:var(--ink); border-width:2px;' : ''}">
+              <div class="between"><h3>${esc(p.name)}</h3><strong>${p.price === 0 ? "Free" : "₹" + p.price + "/" + (p.billing_period === "annual" ? "yr" : "mo")}</strong></div>
+              <p class="muted" style="margin:8px 0;">${esc(p.description)}</p>
+              <ul style="padding-left:18px; font-size:13px; margin-bottom:16px;">${p.features.map(f => `<li style="margin:4px 0;">${esc(f)}</li>`).join("")}</ul>
+              ${isCur ? `<span class="tag tag-live">Active Plan</span>` : p.code !== "free" ? `<button class="btn" style="width:100%;" onclick="wsActivateSandbox('${p.code}')">Activate (Sandbox)</button>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+      } else if (tab === "admin" && currentUser.user.role === "admin") {
+        const a = await api("/admin/analytics");
+        if (seq !== wsRenderSeq) return;
+        root.innerHTML = `<div class="grid grid-3">
+          <div class="card"><div class="stat-num">${a.total_users}</div><div class="stat-lbl">Users</div></div>
+          <div class="card"><div class="stat-num">${a.real_jobs}</div><div class="stat-lbl">Live Jobs</div></div>
+          <div class="card"><div class="stat-num">${a.simulated_jobs}</div><div class="stat-lbl">Demo Jobs (Hidden Publicly)</div></div>
+          <div class="card"><div class="stat-num">${a.total_skills}</div><div class="stat-lbl">Skills (DAG)</div></div>
+          <div class="card"><div class="stat-num">${a.total_resources}</div><div class="stat-lbl">Learning Resources</div></div>
+          <div class="card"><div class="stat-num">${a.active_subscriptions}</div><div class="stat-lbl">Subscriptions</div></div>
+        </div>
+        <button class="btn" style="margin-top:16px;" onclick="searchPublicJobs(true); showView('careers');">Sync Live Job Providers Now</button>`;
+      }
+      } catch (e) {
+        if (seq !== wsRenderSeq) return;
+        if (e.status === 401) {
+          logout();
+          openAuthView("login", "Your session expired. Please sign in again.");
+          return;
+        }
+        toast(e.message || "Could not load this tab.", true);
+        root.innerHTML = `<div class="card" style="border-color:var(--crimson); background:#fef2f2;">
+          <h3 style="color:var(--crimson); margin-bottom:6px;">Could not load "${esc(tab)}"</h3>
+          <p class="soft" style="margin-bottom:12px;">${esc(e.message || "Unexpected error")}</p>
+          <button class="btn btn-sm" onclick="renderWsTab()">Retry</button>
+        </div>`;
+      }
+    }
+
+    function premiumLockCard(title, desc) {
+      return `<div class="card card-stone" style="text-align:center; padding:42px;">
+        <h3 style="margin-bottom:8px;">🔒 ${esc(title)}</h3>
+        <p class="muted" style="max-width:520px; margin:0 auto 18px;">${esc(desc)}</p>
+        <button class="btn" onclick="showView('plans')">Upgrade to Premium (Sandbox)</button>
+      </div>`;
+    }
+
+    async function wsUploadResume() {
+      const file = document.getElementById("ws-file").files[0];
+      const consent = document.getElementById("ws-consent").checked;
+      if (!consent) return toast("Please confirm consent first.", true);
+      if (!file) return toast("Select a PDF or DOCX file.", true);
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("consent", "true");
+      try {
+        parsedResume = await api("/resumes/upload", { method: "POST", body: fd });
+        toast("Resume parsed! Confirm extracted skills below.");
+        renderWsTab();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function confirmParsedResume() {
+      const skills = (parsedResume?.parsed_data?.skills || []).map(s => ({ skill_id: s.skill_id, proficiency_level: 50 }));
+      await api(`/resumes/${parsedResume.id}/confirm`, { method: "POST", body: JSON.stringify({ skills }) });
+      parsedResume = null;
+      toast("Skills confirmed and saved!");
+      renderWsTab();
+    }
+
+    async function wsAddSkill() {
+      const sid = document.getElementById("ws-add-skill").value;
+      const prof = parseInt(document.getElementById("ws-add-prof").value || "60", 10);
+      await api("/skills/my", { method: "POST", body: JSON.stringify({ skills: [{ skill_id: sid, proficiency_level: prof, source: "manual" }] }) });
+      toast("Skill saved!");
+      renderWsTab();
+    }
+
+    async function wsRegenRoadmap() {
+      await api("/roadmap/generate", { method: "POST", body: JSON.stringify({}) });
+      toast("Roadmap generated!");
+      renderWsTab();
+    }
+
+    async function wsClearRoadmap() {
+      await api("/roadmap", { method: "DELETE" });
+      lastJdResult = null;
+      toast("Active roadmap cleared. Analyze a job description to build a fresh one.");
+      renderWsTab();
+    }
+
+    async function wsClearSkills() {
+      const list = await api("/skills/my");
+      await Promise.all(list.map(s => api(`/skills/my/${s.skill_id}`, { method: "DELETE" })));
+      toast("Saved skills cleared.");
+      renderWsTab();
+    }
+
+    async function wsCompleteTask(id) {
+      await api(`/roadmap/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed", hours_spent: 3 }) });
+      toast("Task completed!");
+      renderWsTab();
+    }
+
+    async function wsStartQuiz(id) {
+      const a = await api(`/assessments/${id}`);
+      openModal(`
+        <h2>${esc(a.title)}</h2>
+        <div class="muted" style="margin-bottom:14px;">Pass threshold: ${a.passing_score}%</div>
+        ${a.questions.map((q, i) => `<div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">${i+1}. ${esc(q.prompt)}</strong>
+          ${q.options.map(opt => `<label style="display:flex; gap:8px; margin-top:4px; font-size:13px;"><input type="radio" name="q_${q.id}" value="${esc(opt)}" /> ${esc(opt)}</label>`).join("")}
+        </div>`).join("")}
+        <button class="btn" onclick="wsSubmitQuiz('${a.id}', ${JSON.stringify(a.questions.map(q => q.id)).replace(/"/g, '&quot;')})">Submit Quiz</button>
+      `);
+    }
+
+    async function wsSubmitQuiz(id, qids) {
+      const answers = {};
+      qids.forEach(qid => {
+        const picked = document.querySelector(`input[name="q_${qid}"]:checked`);
+        if (picked) answers[qid] = picked.value;
+      });
+      const res = await api(`/assessments/${id}/submit`, { method: "POST", body: JSON.stringify({ answers }) });
+      openModal(`
+        <h2>${res.passed ? "Passed & Verified ✓" : "Needs Revision"}</h2>
+        <p style="font-size:20px; margin:8px 0;">Score: <strong>${res.score}%</strong></p>
+        ${res.recommended_revision.map(x => `<p class="soft">• ${esc(x)}</p>`).join("")}
+        <button class="btn" style="margin-top:14px;" onclick="closeModal(); renderWsTab();">Done</button>
+      `);
+    }
+
+    async function wsRunSim() {
+      const ids = [...document.querySelectorAll(".ws-sim-chk:checked")].map(el => el.value);
+      if (!ids.length) return toast("Select at least one skill.", true);
+      const s = await api("/simulator/skills", { method: "POST", body: JSON.stringify({ hypothetical_skill_ids: ids }) });
+      document.getElementById("ws-sim-out").innerHTML = `<div class="intent-banner">
+        <strong>Current Match: ${s.current_match_score}% → Projected: ${s.projected_match_score}%</strong><br/>
+        +${s.additional_matching_jobs} matching live jobs • ~${s.total_estimated_hours}h • Min cost: ₹${s.estimated_total_min_cost_inr}
+      </div>`;
+    }
+
+    async function wsActivateSandbox(planCode) {
+      await api("/subscriptions/verify", {
+        method: "POST",
+        body: JSON.stringify({ plan_code: planCode, purchase_token: `sandbox_web_${Date.now()}`, provider: "sandbox" }),
+      });
+      currentUser = await api("/users/me");
+      updateHeaderAuth();
+      toast("Sandbox Premium activated (₹0 charged)!");
+      if (!document.getElementById("view-plans").classList.contains("hidden")) {
+        renderPlansPage();
+      } else {
+        renderWsTab();
+      }
+    }
+
+    function openModal(html) {
+      document.getElementById("modal-body").innerHTML = html;
+      document.getElementById("modal-bg").classList.remove("hidden");
+    }
+    function closeModal() { document.getElementById("modal-bg").classList.add("hidden"); }
+
+    // ---- Init (Strict Flow: Onboarding -> Email OTP Login -> Roles & Jobs!) ----
+    (async function init() {
+      if (token) {
+        currentUser = await api("/users/me").catch(() => null);
+        if (!currentUser) { token = ""; localStorage.removeItem("sg_token"); }
+      }
+      updateHeaderAuth();
+
+      if (!currentUser) {
+        if (!obPrefs.done) {
+          showView("onboarding");
+          await loadOnboardingCatalogues();
+        } else {
+          openAuthView("login", "Verify your email via OTP and sign in to access roles and live opportunities.");
+        }
+        return;
+      }
+
+      // Start with all live positions unfiltered unless the user searches explicitly
+      showView("careers");
+      await Promise.all([loadPublicOverview(false), searchPublicJobs(false)]);
+    })();
+  </script>
+</body>
+</html>

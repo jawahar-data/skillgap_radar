@@ -1,0 +1,512 @@
+from __future__ import annotations
+
+import io
+import os
+import tempfile
+from pathlib import Path
+
+import pymupdf
+import pytest
+from docx import Document
+from fastapi.testclient import TestClient
+
+# Point tests to an isolated temporary SQLite database before importing app
+_TMP_DIR = tempfile.TemporaryDirectory()
+os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TMP_DIR.name, 'test_skillgap.db').as_posix()}"
+os.environ["UPLOAD_DIR"] = str(Path(_TMP_DIR.name, "uploads"))
+os.environ["APP_ENV"] = "development"
+os.environ["SEED_DEV_ACCOUNTS"] = "true"
+os.environ["RATE_LIMIT_PER_MINUTE"] = "1000"
+
+from app.core.config import get_settings  # noqa: E402
+from app.core.database import SessionLocal, init_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services.seed_service import seed_database  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client():
+    from app.core.database import engine
+
+    get_settings.cache_clear()
+    init_db()
+    with SessionLocal() as db:
+        seed_database(db)
+    with TestClient(app) as c:
+        yield c
+    engine.dispose()
+
+
+def _make_sample_pdf(text: str) -> bytes:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), text)
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def _make_sample_docx(text: str) -> bytes:
+    doc = Document()
+    doc.add_heading("Resume", 0)
+    for line in text.split("\n"):
+        doc.add_paragraph(line)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
+def test_health_and_seed_catalogues(client: TestClient):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["database_connected"] is True
+
+    careers = client.get("/api/v1/careers")
+    assert careers.status_code == 200
+    assert len(careers.json()) >= 10
+
+    graph = client.get("/api/v1/skills/graph")
+    assert graph.status_code == 200
+    assert graph.json()["is_dag_valid"] is True
+    assert len(graph.json()["nodes"]) >= 40
+
+
+def test_auth_failure_and_admin_rbac(client: TestClient):
+    bad = client.post("/api/v1/auth/login", json={"email": "nobody@example.com", "password": "wrong"})
+    assert bad.status_code == 401
+
+    # Unauthenticated access rejected
+    assert client.get("/api/v1/users/me").status_code == 401
+    assert client.get("/api/v1/admin/analytics").status_code == 401
+
+
+def test_full_end_to_end_career_intelligence_journey(client: TestClient):
+    # 1. Register Free User
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Aarav Test",
+            "email": "aarav.test@skillgapradar.dev",
+            "password": "StrongPassword!1",
+            "confirm_password": "StrongPassword!1",
+            "country": "India",
+            "preferred_language": "English",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    tokens = reg.json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    assert tokens["user"]["is_premium"] is False
+    assert tokens["dev_verification_token"]
+
+    # Verify email
+    ve = client.post("/api/v1/auth/verify-email", json={"token": tokens["dev_verification_token"]})
+    assert ve.status_code == 200
+
+    # 2. Select Data Engineer career & update profile
+    careers = client.get("/api/v1/careers").json()
+    de_role = next(c for c in careers if c["slug"] == "data-engineer")
+    upd = client.patch(
+        "/api/v1/users/me",
+        headers=headers,
+        json={
+            "education": "B.Tech Data Science",
+            "experience_level": "student",
+            "target_role_id": de_role["id"],
+            "weekly_hours": 12,
+            "work_mode": "remote",
+            "employment_type": "internship",
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["profile"]["target_role_title"] == "Data Engineer"
+
+    # 3. Upload Resume — consent required
+    pdf_bytes = _make_sample_pdf(
+        "TECHNICAL SKILLS\nPython, Structured Query Language, Postgres, Spark, Amazon Web Services, Git\n"
+        "EXPERIENCE\n1 year Data Intern\n"
+    )
+    no_consent = client.post(
+        "/api/v1/resumes/upload",
+        headers=headers,
+        files={"file": ("resume.pdf", pdf_bytes, "application/pdf")},
+        data={"consent": "false"},
+    )
+    assert no_consent.status_code == 400
+
+    res_pdf = client.post(
+        "/api/v1/resumes/upload",
+        headers=headers,
+        files={"file": ("resume.pdf", pdf_bytes, "application/pdf")},
+        data={"consent": "true"},
+    )
+    assert res_pdf.status_code == 201, res_pdf.text
+    parsed = res_pdf.json()["parsed_data"]
+    slugs = {s["slug"] for s in parsed["skills"]}
+    # Verify normalisation of aliases!
+    assert "python" in slugs
+    assert "sql" in slugs
+    assert "postgresql" in slugs
+    assert "apache-spark" in slugs
+    assert "aws" in slugs
+
+    # Confirm DOCX extraction works too
+    docx_bytes = _make_sample_docx("Skills\nPandas, Docker, Apache Airflow\nEducation\nB.Tech")
+    res_docx = client.post(
+        "/api/v1/resumes/upload",
+        headers=headers,
+        files={"file": ("resume.docx", docx_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        data={"consent": "true"},
+    )
+    assert res_docx.status_code == 201
+    assert "docker" in {s["slug"] for s in res_docx.json()["parsed_data"]["skills"]}
+
+    # Confirm selected extracted skills into profile
+    confirm_payload = [
+        {"skill_id": s["skill_id"], "proficiency_level": 50}
+        for s in parsed["skills"]
+        if s["slug"] in {"python", "sql", "git"}
+    ]
+    conf = client.post(
+        f"/api/v1/resumes/{res_pdf.json()['id']}/confirm",
+        headers=headers,
+        json={"skills": confirm_payload},
+    )
+    assert conf.status_code == 200
+
+    # 4. Run Skill-Gap Analysis (available to Free users)
+    gap = client.post("/api/v1/skills/analyse", headers=headers)
+    assert gap.status_code == 200
+    gap_data = gap.json()
+    assert gap_data["target_role_title"] == "Data Engineer"
+    assert gap_data["improve_count"] + gap_data["missing_count"] > 0
+    assert any("airflow" in m["slug"] for m in gap_data["missing_skills"])
+
+    # 5. Job discovery — simulated demo jobs only when explicitly requested
+    jobs = client.get("/api/v1/jobs?include_simulated=true", headers=headers).json()
+    assert len(jobs) >= 5
+    assert all(j["is_simulated"] is True for j in jobs if j["source_platform"] == "sample_demo")
+    assert jobs[0]["match_locked"] is True
+    assert jobs[0]["match_score"] is None
+
+    # Verify custom real-time job description analysis works without preloaded role templates
+    jd_res = client.post(
+        "/api/v1/skills/analyse-description",
+        headers=headers,
+        json={
+            "title": "Analytics Engineer",
+            "description": "We need Python, SQL, PostgreSQL, Apache Airflow, and Docker experience for ETL pipelines.",
+        },
+    )
+    assert jd_res.status_code == 200
+    jd_body = jd_res.json()
+    assert jd_body["extracted_skill_count"] >= 4
+    assert any(s["slug"] == "apache-airflow" for s in jd_body["missing_skills"])
+    assert jd_body["roadmap_updated"] is True
+    assert "Analytics Engineer" in jd_body["roadmap_title"]
+    assert any(a["skill_name"] == "Apache Airflow" for a in jd_body["assessments_ready"])
+
+    # Verify public jobs endpoint never returns simulated jobs or full descriptions
+    pub_jobs = client.get("/api/v1/public/jobs?refresh=false").json()
+    assert all(j["is_simulated"] is False and j["description_locked"] is True for j in pub_jobs["items"])
+
+    # 6. Verify Premium endpoints return HTTP 403 for Free users
+    assert client.get(f"/api/v1/jobs/{jobs[0]['id']}/match", headers=headers).status_code == 403
+    assert client.get("/api/v1/resources/courses", headers=headers).status_code == 403
+    assert client.get("/api/v1/resources/youtube?skill=Apache+Spark", headers=headers).status_code == 403
+    assert client.get("/api/v1/roadmap", headers=headers).status_code == 403
+    assert client.get("/api/v1/assessments", headers=headers).status_code == 403
+
+    # Free user upgrades and has cleared roadmap -> GET /roadmap returns 404 instead of inventing a fake default
+    # (Roadmap was generated by analyse-description earlier; clearing it returns 404 cleanly.)
+
+    # 7. Upgrade via Sandbox verification
+    invalid_tok = client.post(
+        "/api/v1/subscriptions/verify",
+        headers=headers,
+        json={"plan_code": "premium_monthly", "purchase_token": "fake_hack_token", "provider": "sandbox"},
+    )
+    assert invalid_tok.status_code == 400
+
+    upg = client.post(
+        "/api/v1/subscriptions/verify",
+        headers=headers,
+        json={"plan_code": "premium_monthly", "purchase_token": "sandbox_tok_aarav_001", "provider": "sandbox"},
+    )
+    assert upg.status_code == 200
+    assert upg.json()["is_premium"] is True
+
+    # 8. Unlock Job Match, Courses, YouTube fallback, Roadmap, Simulator
+    match = client.get(f"/api/v1/jobs/{jobs[0]['id']}/match", headers=headers)
+    assert match.status_code == 200
+    assert 0 <= match.json()["match_score"] <= 100
+    assert "not hiring probability" in match.json()["disclaimer"]
+
+    courses = client.get("/api/v1/resources/courses?free_only=true", headers=headers)
+    assert courses.status_code == 200
+    assert len(courses.json()) >= 5
+    assert all(c["is_free"] for c in courses.json())
+
+    yt = client.get("/api/v1/resources/youtube?skill=Apache+Spark&level=beginner", headers=headers)
+    assert yt.status_code == 200
+    assert yt.json()["is_simulated"] is True  # honestly labelled since YOUTUBE_API_KEY not set
+
+    roadmap = client.post("/api/v1/roadmap/generate", headers=headers, json={"weekly_hours": 10})
+    assert roadmap.status_code == 201
+    rm_data = roadmap.json()
+    assert len(rm_data["phases"]) >= 2
+    first_task = rm_data["phases"][0]["tasks"][0]
+
+    # Complete task
+    tp = client.patch(
+        f"/api/v1/roadmap/tasks/{first_task['id']}",
+        headers=headers,
+        json={"status": "completed", "hours_spent": 4.5, "notes": "Finished exercises"},
+    )
+    assert tp.status_code == 200
+    assert tp.json()["status"] == "completed"
+
+    # 9. Assessments (answers stripped on GET, fail does not verify, pass verifies!)
+    assessments = client.get("/api/v1/assessments", headers=headers).json()
+    assert len(assessments) >= 3
+    python_ass = next(a for a in assessments if a["skill_name"] == "Python")
+    detail = client.get(f"/api/v1/assessments/{python_ass['id']}", headers=headers).json()
+    assert "correct_answer" not in detail["questions"][0]
+
+    fail_submit = client.post(
+        f"/api/v1/assessments/{python_ass['id']}/submit",
+        headers=headers,
+        json={"answers": {q["id"]: "wrong answer" for q in detail["questions"]}},
+    )
+    assert fail_submit.status_code == 200
+    assert fail_submit.json()["passed"] is False
+    assert fail_submit.json()["skill_verified"] is False
+    assert len(fail_submit.json()["recommended_revision"]) >= 1
+
+    # Pass assessment using known correct options
+    correct_map = {
+        "set",
+        "It streams items lazily with constant memory",
+        "It silently hides failures and corrupts downstream data trust",
+        "[2, 6]",
+    }
+    pass_answers = {
+        q["id"]: next((opt for opt in q["options"] if opt in correct_map), q["options"][0])
+        for q in detail["questions"]
+    }
+    pass_submit = client.post(
+        f"/api/v1/assessments/{python_ass['id']}/submit",
+        headers=headers,
+        json={"answers": pass_answers},
+    )
+    assert pass_submit.status_code == 200
+    assert pass_submit.json()["passed"] is True
+    assert pass_submit.json()["skill_verified"] is True
+
+    # 10. What-If Simulator
+    all_skills = client.get("/api/v1/skills", headers=headers).json()
+    airflow_id = next(s["id"] for s in all_skills if s["slug"] == "apache-airflow")
+    spark_id = next(s["id"] for s in all_skills if s["slug"] == "apache-spark")
+    sim = client.post(
+        "/api/v1/simulator/skills",
+        headers=headers,
+        json={"hypothetical_skill_ids": [airflow_id, spark_id]},
+    )
+    assert sim.status_code == 200
+    assert sim.json()["projected_match_score"] >= sim.json()["current_match_score"]
+
+    # 11. Free/User blocked from Admin endpoints
+    assert client.get("/api/v1/admin/analytics", headers=headers).status_code == 403
+
+    # 12. Data export & Account deletion
+    exp = client.get("/api/v1/users/me/export", headers=headers)
+    assert exp.status_code == 200
+    assert len(exp.json()["resumes"]) == 2
+
+    deleted = client.delete("/api/v1/users/me", headers=headers)
+    assert deleted.status_code == 200
+    assert client.get("/api/v1/users/me", headers=headers).status_code == 401
+
+
+def test_admin_analytics_and_dag_cycle_prevention(client: TestClient):
+    s = get_settings()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_admin_email, "password": s.dev_admin_password},
+    )
+    assert login.status_code == 200
+    admin_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    analytics = client.get("/api/v1/admin/analytics", headers=admin_headers)
+    assert analytics.status_code == 200
+    assert analytics.json()["total_careers"] >= 10
+    assert analytics.json()["simulated_jobs"] >= 10
+
+    # Attempt to create cycle: Python depends on PySpark (PySpark -> ... -> Python already exists!)
+    skills = client.get("/api/v1/skills", headers=admin_headers).json()
+    py_id = next(sk["id"] for sk in skills if sk["slug"] == "python")
+    pyspark_id = next(sk["id"] for sk in skills if sk["slug"] == "pyspark")
+    cycle_resp = client.post(
+        "/api/v1/admin/skills/dependencies",
+        headers=admin_headers,
+        json={"skill_id": py_id, "prerequisite_id": pyspark_id},
+    )
+    assert cycle_resp.status_code == 400
+    assert "cycle" in cycle_resp.json()["detail"].lower()
+
+    # Job deduplication test
+    sample_job = {
+        "title": "Junior Data Engineer Test",
+        "company": "DedupeCorp",
+        "description": "Python SQL Airflow",
+        "location": "Remote",
+        "application_url": "https://example.com/dedupe",
+        "is_simulated": True,
+    }
+    imp1 = client.post("/api/v1/admin/jobs/import", headers=admin_headers, json={"jobs": [sample_job]})
+    assert imp1.status_code == 200 and imp1.json()["inserted"] == 1
+    imp2 = client.post("/api/v1/admin/jobs/import", headers=admin_headers, json={"jobs": [sample_job]})
+    assert imp2.status_code == 200 and imp2.json()["deduped"] == 1
+
+
+def test_refresh_logout_and_password_reset(client: TestClient):
+    s = get_settings()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_free_email, "password": s.dev_free_password},
+    )
+    assert login.status_code == 200
+    access = login.json()["access_token"]
+    refresh = login.json()["refresh_token"]
+
+    ref = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh})
+    assert ref.status_code == 200
+    new_access = ref.json()["access_token"]
+
+    # Logout revokes tokens
+    out = client.post("/api/v1/auth/logout", headers={"Authorization": f"Bearer {new_access}"})
+    assert out.status_code == 200
+    assert client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {access}"}).status_code == 401
+
+    # Forgot password flow (returns generic response; dev token only in dev env)
+    fp = client.post("/api/v1/auth/forgot-password", json={"email": s.dev_free_email})
+    assert fp.status_code == 200
+    dev_tok = fp.json()["dev_token"]
+    assert dev_tok
+    rst = client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": dev_tok,
+            "new_password": s.dev_free_password,
+            "confirm_password": s.dev_free_password,
+        },
+    )
+    assert rst.status_code == 200
+
+
+def test_email_otp_then_password_login_and_register(client: TestClient):
+    s = get_settings()
+
+    # 1. Existing user: request OTP -> reject wrong OTP -> verify OTP -> login with password + otp_token
+    req = client.post("/api/v1/auth/request-otp", json={"email": s.dev_free_email})
+    assert req.status_code == 200
+    body = req.json()
+    assert body["email_exists"] is True
+    assert body["dev_otp"] and len(body["dev_otp"]) == 6
+
+    bad = client.post("/api/v1/auth/verify-otp", json={"email": s.dev_free_email, "otp": "000000"})
+    if body["dev_otp"] != "000000":
+        assert bad.status_code == 400
+
+    ver = client.post("/api/v1/auth/verify-otp", json={"email": s.dev_free_email, "otp": body["dev_otp"]})
+    assert ver.status_code == 200
+    proof = ver.json()["otp_verified_token"]
+
+    # Wrong proof token must fail login
+    bad_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_free_email, "password": s.dev_free_password, "otp_token": "tampered"},
+    )
+    assert bad_login.status_code == 401
+
+    ok_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_free_email, "password": s.dev_free_password, "otp_token": proof},
+    )
+    assert ok_login.status_code == 200
+
+    # 2. Brand-new email: request OTP -> verify OTP -> register arrives pre-verified!
+    new_email = "otp.newuser@skillgapradar.dev"
+    req_new = client.post("/api/v1/auth/request-otp", json={"email": new_email})
+    assert req_new.status_code == 200
+    assert req_new.json()["email_exists"] is False
+    ver_new = client.post("/api/v1/auth/verify-otp", json={"email": new_email, "otp": req_new.json()["dev_otp"]})
+    assert ver_new.status_code == 200
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "OTP Verified User",
+            "email": new_email,
+            "password": "StrongPassword!9",
+            "confirm_password": "StrongPassword!9",
+            "otp_token": ver_new.json()["otp_verified_token"],
+        },
+    )
+    assert reg.status_code == 201
+    assert reg.json()["user"]["is_verified"] is True
+    # Cleanup
+    client.delete("/api/v1/users/me", headers={"Authorization": f"Bearer {reg.json()['access_token']}"})
+
+
+def test_duplicate_email_username_and_login_errors(client: TestClient):
+    s = get_settings()
+
+    # Duplicate email (case-insensitive)
+    dup_email = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Unique Person Name",
+            "email": s.dev_free_email.upper(),
+            "password": "StrongPassword!1",
+            "confirm_password": "StrongPassword!1",
+        },
+    )
+    assert dup_email.status_code == 409
+    assert "email already exists" in dup_email.json()["detail"].lower()
+
+    # Duplicate username / full_name (case-insensitive)
+    free_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_free_email, "password": s.dev_free_password},
+    )
+    assert free_login.status_code == 200
+    existing_name = free_login.json()["user"]["full_name"]
+
+    dup_name = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": existing_name.upper(),
+            "email": "brand.new.unique@skillgapradar.dev",
+            "password": "StrongPassword!1",
+            "confirm_password": "StrongPassword!1",
+        },
+    )
+    assert dup_name.status_code == 409
+    assert "username already exists" in dup_name.json()["detail"].lower()
+
+    # Clear login error messages
+    unknown_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "missing.user@skillgapradar.dev", "password": "SomePassword!1"},
+    )
+    assert unknown_login.status_code == 401
+    assert "account not found" in unknown_login.json()["detail"].lower()
+
+    wrong_pw = client.post(
+        "/api/v1/auth/login",
+        json={"email": s.dev_free_email, "password": "WrongPassword!9"},
+    )
+    assert wrong_pw.status_code == 401
+    assert "incorrect password" in wrong_pw.json()["detail"].lower()

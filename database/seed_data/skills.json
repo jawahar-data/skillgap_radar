@@ -1,0 +1,482 @@
+[
+  {
+    "slug": "python",
+    "name": "Python",
+    "category": "Programming",
+    "description": "General-purpose programming language widely used for data engineering, backend APIs, automation, and ML.",
+    "difficulty": "beginner",
+    "estimated_hours": 35,
+    "aliases": ["py", "python3", "python 3"],
+    "prerequisites": []
+  },
+  {
+    "slug": "sql",
+    "name": "SQL",
+    "category": "Databases",
+    "description": "Structured Query Language for querying, aggregating, and managing relational databases.",
+    "difficulty": "beginner",
+    "estimated_hours": 25,
+    "aliases": ["structured query language", "ansi sql", "tsql", "pl/sql"],
+    "prerequisites": []
+  },
+  {
+    "slug": "git",
+    "name": "Git",
+    "category": "Developer Tools",
+    "description": "Distributed version control system for collaborative software and data engineering.",
+    "difficulty": "beginner",
+    "estimated_hours": 10,
+    "aliases": ["github", "gitlab", "version control"],
+    "prerequisites": []
+  },
+  {
+    "slug": "linux",
+    "name": "Linux",
+    "category": "Systems",
+    "description": "Command-line operations, shell scripting, permissions, and server administration.",
+    "difficulty": "beginner",
+    "estimated_hours": 18,
+    "aliases": ["bash", "shell scripting", "unix", "cli"],
+    "prerequisites": []
+  },
+  {
+    "slug": "statistics",
+    "name": "Statistics & Probability",
+    "category": "Mathematics",
+    "description": "Descriptive statistics, hypothesis testing, distributions, and Bayesian intuition.",
+    "difficulty": "intermediate",
+    "estimated_hours": 28,
+    "aliases": ["stats", "probability", "hypothesis testing", "a/b testing"],
+    "prerequisites": []
+  },
+  {
+    "slug": "excel",
+    "name": "Microsoft Excel",
+    "category": "Analytics",
+    "description": "Spreadsheets, pivot tables, lookups, and analytical formulas for business reporting.",
+    "difficulty": "beginner",
+    "estimated_hours": 14,
+    "aliases": ["ms excel", "spreadsheets", "pivot tables"],
+    "prerequisites": []
+  },
+  {
+    "slug": "java",
+    "name": "Java",
+    "category": "Programming",
+    "description": "Object-oriented JVM language used in enterprise backends and distributed systems.",
+    "difficulty": "intermediate",
+    "estimated_hours": 45,
+    "aliases": ["core java", "jvm", "java 17", "java 21"],
+    "prerequisites": []
+  },
+  {
+    "slug": "javascript",
+    "name": "JavaScript",
+    "category": "Programming",
+    "description": "Core web language for interactive frontends and Node.js backend services.",
+    "difficulty": "beginner",
+    "estimated_hours": 30,
+    "aliases": ["js", "ecmascript", "es6", "typescript"],
+    "prerequisites": []
+  },
+  {
+    "slug": "data-structures-algorithms",
+    "name": "Data Structures & Algorithms",
+    "category": "Computer Science",
+    "description": "Arrays, hash maps, trees, graphs, sorting, and algorithmic complexity.",
+    "difficulty": "intermediate",
+    "estimated_hours": 50,
+    "aliases": ["dsa", "algorithms", "data structures", "leetcode"],
+    "prerequisites": ["python"]
+  },
+  {
+    "slug": "pandas",
+    "name": "Pandas",
+    "category": "Data Processing",
+    "description": "Python library for tabular data manipulation, cleaning, and exploratory analysis.",
+    "difficulty": "beginner",
+    "estimated_hours": 18,
+    "aliases": ["pd", "dataframes"],
+    "prerequisites": ["python"]
+  },
+  {
+    "slug": "numpy",
+    "name": "NumPy",
+    "category": "Data Processing",
+    "description": "Numerical computing library providing multi-dimensional arrays and vectorised operations.",
+    "difficulty": "beginner",
+    "estimated_hours": 12,
+    "aliases": ["np", "numerical python"],
+    "prerequisites": ["python"]
+  },
+  {
+    "slug": "postgresql",
+    "name": "PostgreSQL",
+    "category": "Databases",
+    "description": "Advanced open-source relational database supporting indexing, JSONB, and analytics.",
+    "difficulty": "intermediate",
+    "estimated_hours": 20,
+    "aliases": ["postgres", "psql", "pg"],
+    "prerequisites": ["sql"]
+  },
+  {
+    "slug": "mysql",
+    "name": "MySQL",
+    "category": "Databases",
+    "description": "Popular open-source relational database for transactional web applications.",
+    "difficulty": "beginner",
+    "estimated_hours": 15,
+    "aliases": ["mariadb"],
+    "prerequisites": ["sql"]
+  },
+  {
+    "slug": "mongodb",
+    "name": "MongoDB",
+    "category": "Databases",
+    "description": "Document-oriented NoSQL database for flexible JSON-like data models.",
+    "difficulty": "intermediate",
+    "estimated_hours": 16,
+    "aliases": ["mongo", "nosql"],
+    "prerequisites": []
+  },
+  {
+    "slug": "data-modelling",
+    "name": "Data Modelling",
+    "category": "Data Engineering",
+    "description": "Entity-relationship, star schema, snowflake schema, and dimensional modelling.",
+    "difficulty": "intermediate",
+    "estimated_hours": 18,
+    "aliases": ["data modeling", "dimensional modeling", "star schema", "erd"],
+    "prerequisites": ["sql", "postgresql"]
+  },
+  {
+    "slug": "data-warehousing",
+    "name": "Data Warehousing",
+    "category": "Data Engineering",
+    "description": "OLAP architectures, partitioning, clustering, and cloud warehouses like Snowflake/BigQuery.",
+    "difficulty": "intermediate",
+    "estimated_hours": 22,
+    "aliases": ["dwh", "snowflake", "bigquery", "redshift", "olap"],
+    "prerequisites": ["data-modelling"]
+  },
+  {
+    "slug": "etl",
+    "name": "ETL & Data Pipelines",
+    "category": "Data Engineering",
+    "description": "Designing reliable extract-transform-load and ELT batch pipelines with idempotency.",
+    "difficulty": "intermediate",
+    "estimated_hours": 24,
+    "aliases": ["elt", "data pipeline", "data pipelines", "data ingestion", "dbt"],
+    "prerequisites": ["python", "sql"]
+  },
+  {
+    "slug": "distributed-computing",
+    "name": "Distributed Computing",
+    "category": "Systems",
+    "description": "Horizontal scaling, partitioning, fault tolerance, and cluster computation fundamentals.",
+    "difficulty": "intermediate",
+    "estimated_hours": 20,
+    "aliases": ["distributed systems", "mapreduce", "hadoop"],
+    "prerequisites": ["linux", "python"]
+  },
+  {
+    "slug": "apache-spark",
+    "name": "Apache Spark",
+    "category": "Big Data",
+    "description": "Unified distributed analytics engine for large-scale batch and streaming data processing.",
+    "difficulty": "advanced",
+    "estimated_hours": 32,
+    "aliases": ["spark", "spark sql", "databricks"],
+    "prerequisites": ["python", "distributed-computing", "sql"]
+  },
+  {
+    "slug": "pyspark",
+    "name": "PySpark",
+    "category": "Big Data",
+    "description": "Python API for Apache Spark enabling scalable DataFrame transformations and ETL.",
+    "difficulty": "advanced",
+    "estimated_hours": 24,
+    "aliases": ["py spark"],
+    "prerequisites": ["apache-spark", "pandas"]
+  },
+  {
+    "slug": "apache-airflow",
+    "name": "Apache Airflow",
+    "category": "Orchestration",
+    "description": "Programmatic workflow orchestration platform for scheduling and monitoring DAG pipelines.",
+    "difficulty": "intermediate",
+    "estimated_hours": 20,
+    "aliases": ["airflow", "dag", "workflow orchestration"],
+    "prerequisites": ["python", "etl"]
+  },
+  {
+    "slug": "apache-kafka",
+    "name": "Apache Kafka",
+    "category": "Streaming",
+    "description": "Distributed event streaming platform for real-time ingestion and decoupled microservices.",
+    "difficulty": "advanced",
+    "estimated_hours": 24,
+    "aliases": ["kafka", "event streaming", "pubsub"],
+    "prerequisites": ["distributed-computing"]
+  },
+  {
+    "slug": "docker",
+    "name": "Docker",
+    "category": "DevOps",
+    "description": "Containerisation platform for reproducible packaging and deployment of services.",
+    "difficulty": "intermediate",
+    "estimated_hours": 16,
+    "aliases": ["containers", "dockerfile", "docker-compose", "docker compose"],
+    "prerequisites": ["linux"]
+  },
+  {
+    "slug": "kubernetes",
+    "name": "Kubernetes",
+    "category": "DevOps",
+    "description": "Container orchestration system for scaling, rolling updates, and self-healing workloads.",
+    "difficulty": "advanced",
+    "estimated_hours": 30,
+    "aliases": ["k8s", "helm", "eks", "gke"],
+    "prerequisites": ["docker"]
+  },
+  {
+    "slug": "aws",
+    "name": "AWS",
+    "category": "Cloud",
+    "description": "Amazon Web Services cloud infrastructure including S3, EC2, IAM, RDS, and Glue/EMR.",
+    "difficulty": "intermediate",
+    "estimated_hours": 32,
+    "aliases": ["amazon web services", "s3", "ec2", "aws glue", "lambda"],
+    "prerequisites": ["linux"]
+  },
+  {
+    "slug": "azure",
+    "name": "Microsoft Azure",
+    "category": "Cloud",
+    "description": "Microsoft cloud platform including Data Factory, Synapse, AKS, and Blob Storage.",
+    "difficulty": "intermediate",
+    "estimated_hours": 28,
+    "aliases": ["azure cloud", "adf", "azure synapse"],
+    "prerequisites": ["linux"]
+  },
+  {
+    "slug": "gcp",
+    "name": "Google Cloud Platform",
+    "category": "Cloud",
+    "description": "Google Cloud services including BigQuery, Cloud Storage, Dataflow, and Vertex AI.",
+    "difficulty": "intermediate",
+    "estimated_hours": 28,
+    "aliases": ["google cloud", "cloud run", "bigquery cloud", "dataflow"],
+    "prerequisites": ["linux"]
+  },
+  {
+    "slug": "terraform",
+    "name": "Terraform",
+    "category": "DevOps",
+    "description": "Infrastructure-as-Code tool for declaratively provisioning multi-cloud resources.",
+    "difficulty": "intermediate",
+    "estimated_hours": 18,
+    "aliases": ["iac", "infrastructure as code", "hcl"],
+    "prerequisites": ["aws", "git"]
+  },
+  {
+    "slug": "cicd",
+    "name": "CI/CD Pipelines",
+    "category": "DevOps",
+    "description": "Automated testing, building, and deployment using GitHub Actions, GitLab CI, or Jenkins.",
+    "difficulty": "intermediate",
+    "estimated_hours": 14,
+    "aliases": ["ci/cd", "github actions", "jenkins", "gitlab ci"],
+    "prerequisites": ["git", "docker"]
+  },
+  {
+    "slug": "monitoring",
+    "name": "Monitoring & Observability",
+    "category": "DevOps",
+    "description": "Metrics, logging, tracing, and alerting using Prometheus, Grafana, and OpenTelemetry.",
+    "difficulty": "intermediate",
+    "estimated_hours": 16,
+    "aliases": ["prometheus", "grafana", "observability", "opentelemetry"],
+    "prerequisites": ["linux", "docker"]
+  },
+  {
+    "slug": "rest-apis",
+    "name": "REST APIs",
+    "category": "Backend",
+    "description": "Designing, documenting, versioning, and securing HTTP/JSON backend services.",
+    "difficulty": "beginner",
+    "estimated_hours": 16,
+    "aliases": ["rest api", "http", "openapi", "swagger", "restful"],
+    "prerequisites": []
+  },
+  {
+    "slug": "fastapi",
+    "name": "FastAPI",
+    "category": "Backend",
+    "description": "Modern async Python web framework with automatic Pydantic validation and OpenAPI docs.",
+    "difficulty": "intermediate",
+    "estimated_hours": 18,
+    "aliases": ["fast api", "pydantic", "starlette"],
+    "prerequisites": ["python", "rest-apis"]
+  },
+  {
+    "slug": "django",
+    "name": "Django",
+    "category": "Backend",
+    "description": "Full-featured Python web framework with ORM, authentication, and admin panel.",
+    "difficulty": "intermediate",
+    "estimated_hours": 24,
+    "aliases": ["drf", "django rest framework"],
+    "prerequisites": ["python", "sql", "rest-apis"]
+  },
+  {
+    "slug": "nodejs",
+    "name": "Node.js",
+    "category": "Backend",
+    "description": "Server-side JavaScript runtime for scalable APIs and real-time services.",
+    "difficulty": "intermediate",
+    "estimated_hours": 22,
+    "aliases": ["node", "express", "expressjs", "nestjs"],
+    "prerequisites": ["javascript", "rest-apis"]
+  },
+  {
+    "slug": "redis",
+    "name": "Redis",
+    "category": "Databases",
+    "description": "In-memory key-value store for caching, sessions, rate limiting, and pub/sub.",
+    "difficulty": "intermediate",
+    "estimated_hours": 10,
+    "aliases": ["caching", "in-memory cache"],
+    "prerequisites": ["linux"]
+  },
+  {
+    "slug": "system-design",
+    "name": "System Design",
+    "category": "Architecture",
+    "description": "Scalability, load balancing, caching, replication, and microservice trade-offs.",
+    "difficulty": "advanced",
+    "estimated_hours": 35,
+    "aliases": ["software architecture", "microservices", "distributed architecture"],
+    "prerequisites": ["rest-apis", "postgresql", "redis"]
+  },
+  {
+    "slug": "testing",
+    "name": "Automated Testing",
+    "category": "Quality",
+    "description": "Unit, integration, and end-to-end testing with pytest, JUnit, and mocking.",
+    "difficulty": "beginner",
+    "estimated_hours": 12,
+    "aliases": ["pytest", "junit", "unit testing", "tdd"],
+    "prerequisites": ["python"]
+  },
+  {
+    "slug": "power-bi",
+    "name": "Power BI",
+    "category": "BI & Visualization",
+    "description": "Business intelligence dashboards, DAX measures, and semantic models.",
+    "difficulty": "beginner",
+    "estimated_hours": 20,
+    "aliases": ["powerbi", "dax", "power query"],
+    "prerequisites": ["sql", "excel"]
+  },
+  {
+    "slug": "tableau",
+    "name": "Tableau",
+    "category": "BI & Visualization",
+    "description": "Interactive visual analytics dashboards and executive storytelling.",
+    "difficulty": "beginner",
+    "estimated_hours": 18,
+    "aliases": ["tableau desktop", "data visualization"],
+    "prerequisites": ["sql"]
+  },
+  {
+    "slug": "data-visualization",
+    "name": "Data Visualization",
+    "category": "BI & Visualization",
+    "description": "Communicating analytical findings clearly using Matplotlib, Seaborn, and Plotly.",
+    "difficulty": "beginner",
+    "estimated_hours": 14,
+    "aliases": ["matplotlib", "seaborn", "plotly", "charts"],
+    "prerequisites": ["pandas"]
+  },
+  {
+    "slug": "scikit-learn",
+    "name": "Scikit-learn",
+    "category": "Machine Learning",
+    "description": "Classical ML algorithms for classification, regression, clustering, and pipelines.",
+    "difficulty": "intermediate",
+    "estimated_hours": 24,
+    "aliases": ["sklearn", "machine learning", "classical ml"],
+    "prerequisites": ["python", "pandas", "numpy", "statistics"]
+  },
+  {
+    "slug": "deep-learning",
+    "name": "Deep Learning",
+    "category": "AI & ML",
+    "description": "Neural networks, backpropagation, CNNs, RNNs, and Transformer architectures.",
+    "difficulty": "advanced",
+    "estimated_hours": 40,
+    "aliases": ["neural networks", "dl", "cnn", "transformers"],
+    "prerequisites": ["numpy", "scikit-learn"]
+  },
+  {
+    "slug": "pytorch",
+    "name": "PyTorch",
+    "category": "AI & ML",
+    "description": "Flexible deep learning framework for research and production neural networks.",
+    "difficulty": "advanced",
+    "estimated_hours": 32,
+    "aliases": ["torch", "tensorflow", "keras"],
+    "prerequisites": ["python", "deep-learning"]
+  },
+  {
+    "slug": "nlp",
+    "name": "Natural Language Processing",
+    "category": "AI & ML",
+    "description": "Tokenisation, embeddings, NER, semantic similarity, and text classification.",
+    "difficulty": "advanced",
+    "estimated_hours": 30,
+    "aliases": ["spacy", "nltk", "text mining", "embeddings"],
+    "prerequisites": ["python", "scikit-learn"]
+  },
+  {
+    "slug": "llm-engineering",
+    "name": "LLM & RAG Engineering",
+    "category": "AI & ML",
+    "description": "Prompt engineering, retrieval-augmented generation, vector DBs, and LLM evaluation.",
+    "difficulty": "advanced",
+    "estimated_hours": 26,
+    "aliases": ["llms", "rag", "generative ai", "genai", "langchain", "prompt engineering", "vector db"],
+    "prerequisites": ["nlp", "rest-apis"]
+  },
+  {
+    "slug": "mlops",
+    "name": "MLOps",
+    "category": "AI & ML",
+    "description": "Model versioning, experiment tracking (MLflow), CI/CD for ML, and serving pipelines.",
+    "difficulty": "advanced",
+    "estimated_hours": 26,
+    "aliases": ["mlflow", "model deployment", "kubeflow", "feature store"],
+    "prerequisites": ["scikit-learn", "docker", "cicd"]
+  },
+  {
+    "slug": "spring-boot",
+    "name": "Spring Boot",
+    "category": "Backend",
+    "description": "Java microservice framework for enterprise REST APIs and cloud-native apps.",
+    "difficulty": "intermediate",
+    "estimated_hours": 28,
+    "aliases": ["spring", "springboot"],
+    "prerequisites": ["java", "rest-apis", "sql"]
+  },
+  {
+    "slug": "networking-security",
+    "name": "Cloud Security & Networking",
+    "category": "Cloud",
+    "description": "VPCs, IAM least privilege, TLS/HTTPS, firewalls, and secret management.",
+    "difficulty": "intermediate",
+    "estimated_hours": 18,
+    "aliases": ["iam", "vpc", "cybersecurity", "tls", "oauth2", "jwt"],
+    "prerequisites": ["linux"]
+  }
+]

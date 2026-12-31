@@ -1,0 +1,195 @@
+[
+  {
+    "slug": "data-engineer",
+    "title": "Data Engineer",
+    "category": "Data",
+    "description": "Design, build, and operate scalable batch and streaming data pipelines, warehouses, and orchestration platforms.",
+    "skills": [
+      {"slug": "python", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "sql", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "postgresql", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "etl", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "data-modelling", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "data-warehousing", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "apache-spark", "weight": 0.9, "required": true, "target": 70},
+      {"slug": "pyspark", "weight": 0.85, "required": true, "target": 70},
+      {"slug": "apache-airflow", "weight": 0.9, "required": true, "target": 70},
+      {"slug": "docker", "weight": 0.7, "required": true, "target": 65},
+      {"slug": "aws", "weight": 0.8, "required": true, "target": 65},
+      {"slug": "linux", "weight": 0.65, "required": true, "target": 65},
+      {"slug": "git", "weight": 0.65, "required": true, "target": 65},
+      {"slug": "apache-kafka", "weight": 0.65, "required": false, "target": 60},
+      {"slug": "pandas", "weight": 0.6, "required": false, "target": 65},
+      {"slug": "cicd", "weight": 0.5, "required": false, "target": 55}
+    ]
+  },
+  {
+    "slug": "data-analyst",
+    "title": "Data Analyst",
+    "category": "Data",
+    "description": "Clean, analyse, and visualise business data to generate actionable insights and KPI dashboards.",
+    "skills": [
+      {"slug": "sql", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "excel", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "python", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "pandas", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "power-bi", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "statistics", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "data-visualization", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "tableau", "weight": 0.65, "required": false, "target": 65},
+      {"slug": "postgresql", "weight": 0.6, "required": false, "target": 65},
+      {"slug": "git", "weight": 0.4, "required": false, "target": 50}
+    ]
+  },
+  {
+    "slug": "ai-engineer",
+    "title": "AI Engineer",
+    "category": "AI & ML",
+    "description": "Build production AI applications using LLMs, RAG pipelines, semantic search, and robust APIs.",
+    "skills": [
+      {"slug": "python", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "nlp", "weight": 0.9, "required": true, "target": 75},
+      {"slug": "llm-engineering", "weight": 1.0, "required": true, "target": 80},
+      {"slug": "fastapi", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "rest-apis", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "docker", "weight": 0.75, "required": true, "target": 70},
+      {"slug": "pytorch", "weight": 0.75, "required": true, "target": 65},
+      {"slug": "deep-learning", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "git", "weight": 0.65, "required": true, "target": 65},
+      {"slug": "aws", "weight": 0.65, "required": false, "target": 60},
+      {"slug": "mlops", "weight": 0.65, "required": false, "target": 60},
+      {"slug": "postgresql", "weight": 0.55, "required": false, "target": 60}
+    ]
+  },
+  {
+    "slug": "machine-learning-engineer",
+    "title": "Machine Learning Engineer",
+    "category": "AI & ML",
+    "description": "Train, evaluate, deploy, and monitor machine learning models in production environments.",
+    "skills": [
+      {"slug": "python", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "scikit-learn", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "pandas", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "numpy", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "statistics", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "deep-learning", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "pytorch", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "mlops", "weight": 0.9, "required": true, "target": 70},
+      {"slug": "docker", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "sql", "weight": 0.7, "required": true, "target": 65},
+      {"slug": "cicd", "weight": 0.6, "required": false, "target": 60},
+      {"slug": "aws", "weight": 0.65, "required": false, "target": 60}
+    ]
+  },
+  {
+    "slug": "software-engineer",
+    "title": "Software Engineer",
+    "category": "Engineering",
+    "description": "Design, develop, test, and maintain reliable software systems across backend and distributed stacks.",
+    "skills": [
+      {"slug": "data-structures-algorithms", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "python", "weight": 0.85, "required": true, "target": 80},
+      {"slug": "git", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "sql", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "rest-apis", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "testing", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "system-design", "weight": 0.85, "required": true, "target": 70},
+      {"slug": "docker", "weight": 0.65, "required": false, "target": 60},
+      {"slug": "linux", "weight": 0.65, "required": false, "target": 60},
+      {"slug": "java", "weight": 0.6, "required": false, "target": 65},
+      {"slug": "javascript", "weight": 0.6, "required": false, "target": 65}
+    ]
+  },
+  {
+    "slug": "data-scientist",
+    "title": "Data Scientist",
+    "category": "Data",
+    "description": "Apply statistical modelling, experimentation, and machine learning to solve complex business problems.",
+    "skills": [
+      {"slug": "python", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "statistics", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "sql", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "pandas", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "numpy", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "scikit-learn", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "data-visualization", "weight": 0.8, "required": true, "target": 75},
+      {"slug": "deep-learning", "weight": 0.7, "required": false, "target": 65},
+      {"slug": "nlp", "weight": 0.6, "required": false, "target": 60},
+      {"slug": "pyspark", "weight": 0.5, "required": false, "target": 55}
+    ]
+  },
+  {
+    "slug": "cloud-engineer",
+    "title": "Cloud Engineer",
+    "category": "Cloud & DevOps",
+    "description": "Architect, provision, secure, and optimise scalable cloud infrastructure on AWS, Azure, or GCP.",
+    "skills": [
+      {"slug": "aws", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "linux", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "networking-security", "weight": 0.9, "required": true, "target": 75},
+      {"slug": "docker", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "terraform", "weight": 0.9, "required": true, "target": 75},
+      {"slug": "kubernetes", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "cicd", "weight": 0.75, "required": true, "target": 70},
+      {"slug": "git", "weight": 0.7, "required": true, "target": 70},
+      {"slug": "monitoring", "weight": 0.7, "required": false, "target": 65},
+      {"slug": "gcp", "weight": 0.55, "required": false, "target": 60},
+      {"slug": "azure", "weight": 0.55, "required": false, "target": 60}
+    ]
+  },
+  {
+    "slug": "devops-engineer",
+    "title": "DevOps Engineer",
+    "category": "Cloud & DevOps",
+    "description": "Automate software delivery, container orchestration, infrastructure provisioning, and observability.",
+    "skills": [
+      {"slug": "linux", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "docker", "weight": 0.95, "required": true, "target": 85},
+      {"slug": "kubernetes", "weight": 0.9, "required": true, "target": 75},
+      {"slug": "cicd", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "terraform", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "git", "weight": 0.85, "required": true, "target": 80},
+      {"slug": "monitoring", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "aws", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "networking-security", "weight": 0.7, "required": false, "target": 65},
+      {"slug": "python", "weight": 0.65, "required": false, "target": 65}
+    ]
+  },
+  {
+    "slug": "business-intelligence-analyst",
+    "title": "Business Intelligence Analyst",
+    "category": "Data",
+    "description": "Translate business KPIs into dimensional data models, executive dashboards, and self-service analytics.",
+    "skills": [
+      {"slug": "sql", "weight": 1.0, "required": true, "target": 85},
+      {"slug": "power-bi", "weight": 0.95, "required": true, "target": 80},
+      {"slug": "tableau", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "excel", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "data-modelling", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "data-warehousing", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "data-visualization", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "statistics", "weight": 0.65, "required": false, "target": 65},
+      {"slug": "etl", "weight": 0.6, "required": false, "target": 60}
+    ]
+  },
+  {
+    "slug": "backend-developer",
+    "title": "Backend Developer",
+    "category": "Engineering",
+    "description": "Engineer high-throughput REST APIs, relational data layers, caching, auth, and microservice deployments.",
+    "skills": [
+      {"slug": "python", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "rest-apis", "weight": 0.95, "required": true, "target": 85},
+      {"slug": "fastapi", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "sql", "weight": 0.9, "required": true, "target": 80},
+      {"slug": "postgresql", "weight": 0.85, "required": true, "target": 75},
+      {"slug": "redis", "weight": 0.75, "required": true, "target": 65},
+      {"slug": "docker", "weight": 0.8, "required": true, "target": 70},
+      {"slug": "git", "weight": 0.75, "required": true, "target": 75},
+      {"slug": "testing", "weight": 0.75, "required": true, "target": 70},
+      {"slug": "system-design", "weight": 0.75, "required": false, "target": 65},
+      {"slug": "nodejs", "weight": 0.55, "required": false, "target": 65},
+      {"slug": "spring-boot", "weight": 0.5, "required": false, "target": 65}
+    ]
+  }
+]

@@ -1,0 +1,55 @@
+# Render Blueprint: SkillGap Radar AI (FastAPI + Managed PostgreSQL)
+# Deploy: Push repo to GitHub -> Render Dashboard -> New -> Blueprint -> select repo
+services:
+  - type: web
+    name: skillgap-radar-api
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skillgap-radar-db
+          property: connectionString
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SEED_DEV_ACCOUNTS
+        value: "false"
+      - key: BILLING_ENV
+        value: sandbox
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "https://skillgap-radar-api.onrender.com"
+      - key: ENABLE_REMOTIVE_SYNC
+        value: "true"
+      - key: ENABLE_ARBEITNOW_SYNC
+        value: "true"
+      # Required in production so users receive 6-digit email OTP codes:
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      # Optional integrations:
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+
+databases:
+  - name: skillgap-radar-db
+    plan: free
+    databaseName: skillgap_radar
+    user: skillgap

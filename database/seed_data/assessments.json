@@ -1,0 +1,183 @@
+[
+  {
+    "skill_slug": "python",
+    "title": "Python Fundamentals & Data Handling",
+    "description": "Validate core Python syntax, data structures, functions, and clean coding practices.",
+    "difficulty": "beginner",
+    "passing_score": 70,
+    "questions": [
+      {
+        "question_type": "mcq",
+        "prompt": "Which Python data structure guarantees uniqueness and offers average O(1) membership lookup?",
+        "options": ["list", "tuple", "set", "string"],
+        "correct_answer": "set",
+        "explanation": "A Python set is backed by a hash table, enforcing unique elements and O(1) average lookup.",
+        "difficulty": "beginner"
+      },
+      {
+        "question_type": "mcq",
+        "prompt": "What is the key advantage of a generator expression over a list comprehension when processing a 10 GB log file?",
+        "options": ["It sorts elements automatically", "It streams items lazily with constant memory", "It runs across multiple CPUs by default", "It mutates the input file in place"],
+        "correct_answer": "It streams items lazily with constant memory",
+        "explanation": "Generators yield one item at a time instead of allocating the full list in RAM.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "scenario",
+        "prompt": "You catch an exception in an ETL script using `except Exception as e:` and write `pass`. Why is this risky in production?",
+        "options": ["Python rejects empty except blocks", "It silently hides failures and corrupts downstream data trust", "It doubles CPU usage", "It deletes the database table"],
+        "correct_answer": "It silently hides failures and corrupts downstream data trust",
+        "explanation": "Swallowing exceptions obscures root causes; always log with context and re-raise or alert.",
+        "difficulty": "beginner"
+      },
+      {
+        "question_type": "coding",
+        "prompt": "What does `[x * 2 for x in [1, 2, 3] if x % 2 == 1]` evaluate to?",
+        "options": ["[2, 4, 6]", "[2, 6]", "[1, 3]", "[4]"],
+        "correct_answer": "[2, 6]",
+        "explanation": "Only odd numbers (1 and 3) pass `x % 2 == 1`, producing `[2, 6]`.",
+        "difficulty": "beginner"
+      }
+    ]
+  },
+  {
+    "skill_slug": "sql",
+    "title": "SQL Querying & Analytics Check",
+    "description": "Assess joins, aggregations, window functions, and NULL handling in SQL.",
+    "difficulty": "intermediate",
+    "passing_score": 70,
+    "questions": [
+      {
+        "question_type": "sql",
+        "prompt": "Which clause filters aggregated groups AFTER `GROUP BY` has been applied?",
+        "options": ["WHERE", "HAVING", "ORDER BY", "DISTINCT"],
+        "correct_answer": "HAVING",
+        "explanation": "WHERE filters individual rows before grouping; HAVING filters grouped aggregates.",
+        "difficulty": "beginner"
+      },
+      {
+        "question_type": "sql",
+        "prompt": "You want to rank employees within each department by salary without gaps in rank after ties. Which window function should you use?",
+        "options": ["ROW_NUMBER()", "RANK()", "DENSE_RANK()", "LAG()"],
+        "correct_answer": "DENSE_RANK()",
+        "explanation": "DENSE_RANK() assigns identical ranks to ties and does not skip the next rank number.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "sql",
+        "prompt": "Which join keeps every row from the left table and fills unmatched right-table columns with NULL?",
+        "options": ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "SELF JOIN"],
+        "correct_answer": "LEFT JOIN",
+        "explanation": "LEFT (OUTER) JOIN preserves all rows from the left table.",
+        "difficulty": "beginner"
+      },
+      {
+        "question_type": "scenario",
+        "prompt": "A query filters `WHERE bonus != 500`, but rows where `bonus IS NULL` disappear. Why?",
+        "options": ["NULL represents unknown, so SQL three-valued logic evaluates comparisons as UNKNOWN", "SQL converts NULL to 500 automatically", "NULL can only exist in primary keys", "WHERE ignores numeric columns"],
+        "correct_answer": "NULL represents unknown, so SQL three-valued logic evaluates comparisons as UNKNOWN",
+        "explanation": "In SQL, `NULL != 500` evaluates to UNKNOWN (falsy in WHERE); use `OR bonus IS NULL` if needed.",
+        "difficulty": "intermediate"
+      }
+    ]
+  },
+  {
+    "skill_slug": "apache-spark",
+    "title": "Apache Spark & Distributed Processing",
+    "description": "Validate understanding of lazy evaluation, shuffles, partitioning, and Spark SQL.",
+    "difficulty": "advanced",
+    "passing_score": 70,
+    "questions": [
+      {
+        "question_type": "mcq",
+        "prompt": "Which of the following operations in PySpark triggers execution (an action rather than a transformation)?",
+        "options": ["select()", "filter()", "groupBy().agg()", "count()"],
+        "correct_answer": "count()",
+        "explanation": "Spark transformations are lazy; actions like count(), collect(), and write() trigger DAG execution.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "scenario",
+        "prompt": "You join a 200 GB fact table with a 5 MB country lookup table in Spark. Which join strategy avoids shuffling the huge table?",
+        "options": ["Sort-Merge Join", "Cartesian Join", "Broadcast Hash Join", "Full Outer Join"],
+        "correct_answer": "Broadcast Hash Join",
+        "explanation": "Broadcasting the small lookup table to every executor eliminates the costly shuffle of the 200 GB table.",
+        "difficulty": "advanced"
+      },
+      {
+        "question_type": "mcq",
+        "prompt": "What is the main cause of a Spark job getting stuck at 99% completion with one task running far longer than others?",
+        "options": ["Too many broadcast variables", "Data skew across partition keys", "Using Parquet compression", "Enabling Catalyst optimizer"],
+        "correct_answer": "Data skew across partition keys",
+        "explanation": "Skewed keys route disproportionate volume to a single executor task (straggler).",
+        "difficulty": "advanced"
+      }
+    ]
+  },
+  {
+    "skill_slug": "apache-airflow",
+    "title": "Apache Airflow Orchestration",
+    "description": "Check DAG design, idempotency, scheduling, and failure handling.",
+    "difficulty": "intermediate",
+    "passing_score": 70,
+    "questions": [
+      {
+        "question_type": "mcq",
+        "prompt": "Why should Airflow tasks be designed to be idempotent?",
+        "options": ["So DAGs require no Python code", "So re-running or retrying a task produces the same safe result without duplicates", "So tasks always run sequentially", "So schedules ignore time zones"],
+        "correct_answer": "So re-running or retrying a task produces the same safe result without duplicates",
+        "explanation": "Idempotency guarantees retries and backfills do not corrupt or duplicate destination data.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "scenario",
+        "prompt": "You need to share a 5 GB DataFrame between two Airflow tasks. What should you do?",
+        "options": ["Push the raw DataFrame into XCom", "Store it in object storage/warehouse and pass only its path via XCom", "Hardcode it in the DAG file", "Email it between workers"],
+        "correct_answer": "Store it in object storage/warehouse and pass only its path via XCom",
+        "explanation": "XCom is stored in the metadata DB and is intended for small metadata pointers, not gigabytes of data.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "mcq",
+        "prompt": "Which property of a DAG prevents two cycles from occurring in task dependencies?",
+        "options": ["Dynamic typing", "Acyclic directed graph structure", "Parallel executor pools", "Retry exponential backoff"],
+        "correct_answer": "Acyclic directed graph structure",
+        "explanation": "A Directed Acyclic Graph (DAG) forbids circular task dependencies by definition.",
+        "difficulty": "beginner"
+      }
+    ]
+  },
+  {
+    "skill_slug": "docker",
+    "title": "Docker Containers & Best Practices",
+    "description": "Verify Dockerfile layering, multi-stage builds, and container runtime fundamentals.",
+    "difficulty": "intermediate",
+    "passing_score": 70,
+    "questions": [
+      {
+        "question_type": "mcq",
+        "prompt": "Why should you copy `requirements.txt` and run `pip install` BEFORE copying the rest of your source code in a Dockerfile?",
+        "options": ["To reduce runtime memory", "To leverage Docker build cache when only app code changes", "Because Docker forbids copying `.py` files first", "To bypass Python virtualenvs"],
+        "correct_answer": "To leverage Docker build cache when only app code changes",
+        "explanation": "Putting slow, rarely changing dependency layers early prevents reinstalling on every code edit.",
+        "difficulty": "beginner"
+      },
+      {
+        "question_type": "mcq",
+        "prompt": "Which technique dramatically shrinks final production container images by separating build tools from runtime artifacts?",
+        "options": ["Multi-stage builds", "Running containers as root", "Setting CMD to bash", "Mounting host root directory"],
+        "correct_answer": "Multi-stage builds",
+        "explanation": "Multi-stage builds copy only compiled/required outputs into a slim final image.",
+        "difficulty": "intermediate"
+      },
+      {
+        "question_type": "scenario",
+        "prompt": "A container writes PostgreSQL data to its writable container layer and is recreated. What happens to the data?",
+        "options": ["It persists automatically on Docker Hub", "It is lost unless stored in a Docker Volume or bind mount", "It moves into the Dockerfile", "It replicates to Redis"],
+        "correct_answer": "It is lost unless stored in a Docker Volume or bind mount",
+        "explanation": "Container filesystems are ephemeral; stateful services require volumes or external databases.",
+        "difficulty": "beginner"
+      }
+    ]
+  }
+]

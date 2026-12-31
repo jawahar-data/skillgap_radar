@@ -1,0 +1,35 @@
+# Git & IDE
+.git
+.vscode
+.idea
+*.iml
+
+# Python & caches
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+.venv
+venv
+
+# Local databases, uploads, and secrets
+*.db
+*.sqlite
+*.sqlite3
+backend/uploads
+uploads
+.env
+.env.local
+.env.production
+*.pem
+*.key
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+service-account*.json
+firebase-adminsdk*.json
+
+# Android artifacts (not needed by backend Docker image)
+android-app
+*.apk
+*.aab

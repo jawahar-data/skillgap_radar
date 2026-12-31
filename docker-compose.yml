@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skillgap-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skillgap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillgap_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-skillgap_radar}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skillgap} -d ${POSTGRES_DB:-skillgap_radar}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: skillgap-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    profiles:
+      - with-redis
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: skillgap-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-skillgap}:${POSTGRES_PASSWORD:-skillgap_dev_password}@postgres:5432/${POSTGRES_DB:-skillgap_radar}
+      APP_ENV: development
+      SEED_DEV_ACCOUNTS: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./database:/database:ro
+      - resume_uploads:/app/uploads
+
+volumes:
+  postgres_data:
+  resume_uploads:
