@@ -82,6 +82,7 @@ def create_app() -> FastAPI:
 
     static_dir = Path(__file__).resolve().parent / "static"
     static_index = static_dir / "index.html"
+    static_privacy = static_dir / "privacy.html"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     @app.get("/", include_in_schema=False)
@@ -90,6 +91,15 @@ def create_app() -> FastAPI:
             static_index,
             media_type="text/html",
             headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
+
+    @app.get("/privacy", include_in_schema=False)
+    @app.get("/delete-account", include_in_schema=False)
+    def privacy_policy():
+        return FileResponse(
+            static_privacy,
+            media_type="text/html",
+            headers={"Cache-Control": "no-cache"},
         )
 
     @app.get("/app", include_in_schema=False)
