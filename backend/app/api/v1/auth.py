@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import secrets
 import smtplib
 import threading
@@ -7,6 +8,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
+import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -45,6 +47,7 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+logger = logging.getLogger(__name__)
 
 # Stores hashed OTPs for not-yet-registered emails (zero DB schema change required).
 _pending_otp_lock = threading.Lock()
@@ -52,24 +55,83 @@ _pending_email_otps: dict[str, tuple[str, datetime]] = {}
 
 
 def _send_otp_email(to_email: str, otp_code: str) -> bool:
+    """Deliver 6-digit OTP via Brevo HTTPS API, Resend HTTPS API, or SMTP fallback.
+    Render's free tier blocks outbound SMTP ports (25/465/587), so HTTPS APIs are preferred.
+    """
     settings = get_settings()
+    subject = f"Your SkillGap Radar Verification Code: {otp_code}"
+    text_body = (
+        f"Your 6-digit email verification code is: {otp_code}\n\n"
+        "This code expires in 10 minutes. Do not share it with anyone."
+    )
+    sender = settings.smtp_from_email.strip()
+
+    # 1. Brevo HTTPS API (port 443 — works on Render free tier!)
+    if settings.brevo_api_key:
+        try:
+            resp = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": settings.brevo_api_key.strip(), "accept": "application/json"},
+                json={
+                    "sender": {"name": "SkillGap Radar AI", "email": sender},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "textContent": text_body,
+                },
+                timeout=12.0,
+            )
+            if 200 <= resp.status_code < 300:
+                return True
+            logger.error("Brevo OTP send failed with HTTP %s: %s", resp.status_code, resp.text[:200])
+            return False
+        except Exception as exc:
+            logger.error("Brevo OTP request error: %s", type(exc).__name__)
+            return False
+
+    # 2. Resend HTTPS API (port 443 — works on Render free tier!)
+    if settings.resend_api_key:
+        try:
+            resp = httpx.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {settings.resend_api_key.strip()}"},
+                json={
+                    "from": sender,
+                    "to": [to_email],
+                    "subject": subject,
+                    "text": text_body,
+                },
+                timeout=12.0,
+            )
+            if 200 <= resp.status_code < 300:
+                return True
+            logger.error("Resend OTP send failed with HTTP %s: %s", resp.status_code, resp.text[:200])
+            return False
+        except Exception as exc:
+            logger.error("Resend OTP request error: %s", type(exc).__name__)
+            return False
+
+    # 3. SMTP fallback (works locally / paid hosts allowing ports 465/587)
     if not settings.smtp_configured:
+        logger.warning("No email provider configured (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_*).")
         return False
     try:
         msg = EmailMessage()
-        msg["Subject"] = f"Your SkillGap Radar Verification Code: {otp_code}"
-        msg["From"] = settings.smtp_from_email
+        msg["Subject"] = subject
+        msg["From"] = sender
         msg["To"] = to_email
-        msg.set_content(
-            f"Your 6-digit email verification code is: {otp_code}\n\n"
-            "This code expires in 10 minutes. Do not share it with anyone."
-        )
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
-            smtp.starttls()
-            smtp.login(settings.smtp_user, settings.smtp_password)
-            smtp.send_message(msg)
+        msg.set_content(text_body)
+        if settings.smtp_port == 465:
+            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
+                smtp.login(settings.smtp_user, settings.smtp_password)
+                smtp.send_message(msg)
+        else:
+            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
+                smtp.starttls()
+                smtp.login(settings.smtp_user, settings.smtp_password)
+                smtp.send_message(msg)
         return True
-    except Exception:
+    except Exception as exc:
+        logger.error("SMTP OTP send failed (%s): %s", settings.smtp_host, type(exc).__name__)
         return False
 
 
@@ -99,10 +161,10 @@ def _user_summary(db: Session, user: User) -> UserSummary:
 def request_email_otp(payload: RequestOtpRequest, db: Session = Depends(get_db)):
     settings = get_settings()
     email = payload.email.lower().strip()
-    if not settings.smtp_configured:
+    if not settings.email_configured:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Real-time email OTP service is not configured. Please set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM_EMAIL on the server.",
+            detail="Real-time email OTP service is not configured. Please set BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials on the server.",
         )
 
     user = db.scalar(select(User).where(func.lower(User.email) == email))

@@ -71,9 +71,11 @@ class Settings(BaseSettings):
     premium_monthly_price_inr: int = 149
     premium_annual_price_inr: int = 999
 
-    # Optional Google OAuth / FCM / SMTP
+    # Optional Google OAuth / FCM / Email Delivery (HTTPS APIs recommended on Render Free Tier)
     google_oauth_client_id: str = ""
     fcm_credentials_path: str = ""
+    brevo_api_key: str = ""
+    resend_api_key: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
@@ -118,6 +120,10 @@ class Settings(BaseSettings):
     @property
     def smtp_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password)
+
+    @property
+    def email_configured(self) -> bool:
+        return bool(self.brevo_api_key or self.resend_api_key or self.smtp_configured)
 
     @property
     def seed_data_dir(self) -> Path:

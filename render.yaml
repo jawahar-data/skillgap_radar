@@ -36,7 +36,12 @@ services:
         value: "true"
       - key: ENABLE_ARBEITNOW_SYNC
         value: "true"
-      # Required in production so users receive 6-digit email OTP codes:
+      # Email OTP delivery — Render free tier blocks SMTP ports 25/465/587.
+      # Recommended: set BREVO_API_KEY (free 300/day HTTPS API) + SMTP_FROM_EMAIL (your verified Gmail).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
