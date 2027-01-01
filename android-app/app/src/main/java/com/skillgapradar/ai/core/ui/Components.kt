@@ -12,17 +12,23 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.skillgapradar.ai.R
 import com.skillgapradar.ai.core.theme.*
+import java.net.URI
 
 val EditorialShape = RoundedCornerShape(2.dp)
 
@@ -32,6 +38,139 @@ fun initialsFrom(name: String?): String {
         parts.isEmpty() -> "?"
         parts.size == 1 -> parts[0].take(2).uppercase()
         else -> (parts[0].take(1) + parts[1].take(1)).uppercase()
+    }
+}
+
+private val VERIFIED_COMPANY_DOMAINS = mapOf(
+    "stripe" to "stripe.com", "airbnb" to "airbnb.com", "cloudflare" to "cloudflare.com",
+    "datadog" to "datadoghq.com", "databricks" to "databricks.com", "coinbase" to "coinbase.com",
+    "figma" to "figma.com", "mongodb" to "mongodb.com", "gitlab" to "gitlab.com",
+    "anthropic" to "anthropic.com", "dropbox" to "dropbox.com", "elastic" to "elastic.co",
+    "discord" to "discord.com", "twilio" to "twilio.com", "reddit" to "reddit.com",
+    "robinhood" to "robinhood.com", "pinterest" to "pinterest.com", "instacart" to "instacart.com",
+    "google" to "google.com", "microsoft" to "microsoft.com", "amazon" to "amazon.com",
+    "meta" to "meta.com", "apple" to "apple.com", "netflix" to "netflix.com",
+    "uber" to "uber.com", "lyft" to "lyft.com", "shopify" to "shopify.com",
+    "slack" to "slack.com", "zoom" to "zoom.us", "notion" to "notion.so",
+    "linear" to "linear.app", "vercel" to "vercel.com", "supabase" to "supabase.com",
+    "snowflake" to "snowflake.com", "confluent" to "confluent.io", "hashicorp" to "hashicorp.com",
+    "postman" to "postman.com", "atlassian" to "atlassian.com", "github" to "github.com",
+    "nvidia" to "nvidia.com", "openai" to "openai.com", "paypal" to "paypal.com",
+    "oracle" to "oracle.com", "salesforce" to "salesforce.com", "adobe" to "adobe.com",
+    "ibm" to "ibm.com", "intel" to "intel.com", "cisco" to "cisco.com",
+    "sap" to "sap.com", "siemens" to "siemens.com", "zalando" to "zalando.com",
+    "klarna" to "klarna.com", "revolut" to "revolut.com", "wise" to "wise.com",
+    "adyen" to "adyen.com", "canonical" to "canonical.com", "automattic" to "automattic.com",
+    "zapier" to "zapier.com", "hubspot" to "hubspot.com", "zendesk" to "zendesk.com",
+    "okta" to "okta.com", "crowdstrike" to "crowdstrike.com", "spotify" to "spotify.com",
+    "yoummday" to "yoummday.com", "machine learning reply" to "reply.com", "reply" to "reply.com",
+    "accenture" to "accenture.com", "deloitte" to "deloitte.com", "infosys" to "infosys.com",
+    "tcs" to "tcs.com", "wipro" to "wipro.com", "cognizant" to "cognizant.com", "capgemini" to "capgemini.com"
+)
+
+private val BOARD_HOST_SUFFIXES = listOf(
+    "remotive.com", "arbeitnow.com", "jobicy.com", "themuse.com", "adzuna.com",
+    "greenhouse.io", "lever.co", "ashbyhq.com", "workday.com", "myworkdayjobs.com",
+    "smartrecruiters.com", "example.com"
+)
+
+private fun cleanCompanyKey(name: String): String = name.lowercase()
+    .replace(Regex("\\(.*?\\)"), "")
+    .replace(Regex("\\b(inc|llc|ltd|limited|gmbh|ag|corp|corporation|co|plc|group|technologies|tech|labs|solutions|services|software)\\b\\.?"), "")
+    .trim()
+    .replace(Regex("\\s+"), " ")
+
+private fun logoCandidatesFor(company: String, applicationUrl: String?, location: String): List<String> {
+    val domains = mutableListOf<String>()
+    val rawKey = company.lowercase().trim()
+    val cleanKey = cleanCompanyKey(company)
+    VERIFIED_COMPANY_DOMAINS[rawKey]?.let { domains.add(it) }
+    VERIFIED_COMPANY_DOMAINS[cleanKey]?.let { if (it !in domains) domains.add(it) }
+
+    if (!applicationUrl.isNullOrBlank()) {
+        runCatching {
+            val host = URI(applicationUrl).host?.removePrefix("www.")?.lowercase().orEmpty()
+            if (host.isNotBlank() && BOARD_HOST_SUFFIXES.none { host == it || host.endsWith(".$it") }) {
+                if (host !in domains) domains.add(host)
+            }
+        }
+    }
+
+    val isGerman = Regex("\\b(gmbh|ag|ug|kg)\\b", RegexOption.IGNORE_CASE).containsMatchIn(company) ||
+        Regex("\\b(germany|berlin|munich|münchen|hamburg|frankfurt|köln|mülheim|mainz|augsburg)\\b", RegexOption.IGNORE_CASE).containsMatchIn(location)
+    val compact = cleanKey.replace(Regex("[^a-z0-9]"), "")
+    val tlds = if (isGerman) listOf("de", "com", "io") else listOf("com", "io", "de")
+    if (compact.length >= 3) {
+        for (tld in tlds) {
+            val cand = "$compact.$tld"
+            if (cand !in domains) domains.add(cand)
+        }
+    }
+
+    return domains.take(4).map { "https://www.google.com/s2/favicons?sz=128&domain=$it" }
+}
+
+fun jobBgDrawableRes(text: String, isRemote: Boolean): Int {
+    val t = text.lowercase()
+    return when {
+        Regex("(engineer|developer|data|ai|ml|cloud|devops|software|python|spark|analytics|scientist|cyber|qa|sre)").containsMatchIn(t) ->
+            R.drawable.bg_tech_data
+        Regex("(product|marketing|sales|growth|design|ux|business|finance|hr|account|brand|content)").containsMatchIn(t) ->
+            R.drawable.bg_business_product
+        isRemote -> R.drawable.bg_global_remote
+        else -> R.drawable.bg_business_product
+    }
+}
+
+@Composable
+fun CompanyLogoBadge(
+    company: String,
+    applicationUrl: String? = null,
+    location: String = "",
+    size: Dp = 42.dp
+) {
+    val candidates = remember(company, applicationUrl, location) {
+        logoCandidatesFor(company, applicationUrl, location)
+    }
+    var idx by remember(company, applicationUrl) { mutableIntStateOf(0) }
+    var failedAll by remember(company, applicationUrl) { mutableStateOf(candidates.isEmpty()) }
+    val ctx = LocalContext.current
+    val pad = if (size <= 26.dp) 2.dp else 5.dp
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(PureWhite, EditorialShape)
+            .border(1.dp, HairlineLight, EditorialShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!failedAll && idx < candidates.size) {
+            AsyncImage(
+                model = ImageRequest.Builder(ctx)
+                    .data(candidates[idx])
+                    .crossfade(true)
+                    .build(),
+                contentDescription = company,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(pad),
+                onSuccess = { state ->
+                    // Skip Google's tiny 16x16 generic globe placeholder
+                    if (state.result.drawable.intrinsicWidth <= 16 && state.result.drawable.intrinsicHeight <= 16) {
+                        if (idx + 1 < candidates.size) idx++ else failedAll = true
+                    }
+                },
+                onError = {
+                    if (idx + 1 < candidates.size) idx++ else failedAll = true
+                }
+            )
+        } else {
+            Text(
+                text = initialsFrom(company),
+                fontWeight = FontWeight.Black,
+                fontSize = (size.value * 0.34f).sp,
+                color = ObsidianInk
+            )
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 package com.skillgapradar.ai.feature.auth
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,13 +15,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.skillgapradar.ai.R
 import com.skillgapradar.ai.core.storage.SavedOnboardingPrefs
 import com.skillgapradar.ai.core.theme.*
 import com.skillgapradar.ai.core.ui.*
@@ -314,13 +319,19 @@ fun DirectLoginScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(ObsidianInk)
-                .padding(horizontal = 24.dp, vertical = 28.dp)
-        ) {
-            Column {
+        Box(modifier = Modifier.fillMaxWidth().background(ObsidianInk)) {
+            Image(
+                painter = painterResource(R.drawable.hero_careers),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier.matchParentSize().background(
+                    Brush.verticalGradient(listOf(Color(0xD90A0A0A), Color(0xCC0A0A0A)))
+                )
+            )
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 28.dp)) {
                 Text("SKILLGAP RADAR", color = PureWhite, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -414,13 +425,19 @@ fun OtpAuthScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(ObsidianInk)
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-        ) {
-            Column {
+        Box(modifier = Modifier.fillMaxWidth().background(ObsidianInk)) {
+            Image(
+                painter = painterResource(R.drawable.hero_careers),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier.matchParentSize().background(
+                    Brush.verticalGradient(listOf(Color(0xD90A0A0A), Color(0xCC0A0A0A)))
+                )
+            )
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
                 Text("SKILLGAP RADAR", color = PureWhite, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
                 Spacer(Modifier.height(6.dp))
                 Text("VERIFY EMAIL & CONTINUE.", color = PureWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)

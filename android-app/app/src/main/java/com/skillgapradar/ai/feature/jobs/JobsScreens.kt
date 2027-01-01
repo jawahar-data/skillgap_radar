@@ -3,7 +3,9 @@ package com.skillgapradar.ai.feature.jobs
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -20,14 +22,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.skillgapradar.ai.R
 import com.skillgapradar.ai.core.theme.*
 import com.skillgapradar.ai.core.ui.*
 import com.skillgapradar.ai.data.model.PublicJobItemDto
@@ -104,14 +110,29 @@ fun JobsScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // Hero Banner
+            // Hero Banner with bundled editorial photo
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(ObsidianInk)
-                        .padding(horizontal = 16.dp, vertical = 24.dp)
-                ) {
+                Box(modifier = Modifier.fillMaxWidth().background(ObsidianInk)) {
+                    Image(
+                        painter = painterResource(R.drawable.hero_careers),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(Color(0xDD0A0A0A), Color(0xB80A0A0A), Color(0xDF0A0A0A))
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp)
+                    ) {
                     Text(
                         "BUILD A CAREER THE\nMARKET TRULY DEMANDS.",
                         color = PureWhite,
@@ -248,6 +269,7 @@ fun JobsScreen(
                             onSearch(query, employmentType, isRemote, verifiedOnly, true)
                         }) { Text("↻ Refresh Live Jobs", color = Color(0xFFE5E5E5), fontSize = 11.sp) }
                     }
+                    }
                 }
             }
 
@@ -304,7 +326,7 @@ fun JobsScreen(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        InitialsBadge(company, size = 22.dp, inverted = false)
+                                        CompanyLogoBadge(company, size = 24.dp)
                                         Spacer(Modifier.width(7.dp))
                                         Text(company, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianInk)
                                     }
@@ -419,7 +441,7 @@ fun JobsScreen(
                         IconButton(onClick = onDismissJobModal) { Icon(Icons.Default.Close, contentDescription = "Close") }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        InitialsBadge(detail.company, size = 46.dp)
+                        CompanyLogoBadge(detail.company, detail.applicationUrl, detail.location, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(detail.title, style = MaterialTheme.typography.titleLarge)
@@ -518,38 +540,65 @@ private fun StatCell(value: String, label: String, modifier: Modifier = Modifier
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LiveJobCard(job: PublicJobItemDto, onClick: () -> Unit) {
-    EditorialCard(modifier = Modifier.clickable(onClick = onClick), contentPadding = 16.dp) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (job.isVerifiedEmployer) {
-                EditorialTag("✓ Verified Employer", containerColor = ObsidianInk, contentColor = PureWhite, borderColor = ObsidianInk)
-            } else {
-                EditorialTag("● ${job.sourcePlatform} Live", containerColor = Color(0xFFF0FDFA), contentColor = StatusVerifiedGreen, borderColor = StatusVerifiedGreen.copy(alpha = 0.4f))
+    val bgRes = remember(job.title, job.classifiedRoleTitle, job.isRemote) {
+        jobBgDrawableRes("${job.title} ${job.classifiedRoleTitle.orEmpty()} ${job.skillsPreview.joinToString(" ")}", job.isRemote)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = EditorialShape,
+        color = PureWhite,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(bgRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color(0xE8FFFFFF), Color(0xDDF5F4F2), Color(0xF5FFFFFF))
+                        )
+                    )
+            )
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    if (job.isVerifiedEmployer) {
+                        EditorialTag("✓ Verified Employer", containerColor = ObsidianInk, contentColor = PureWhite, borderColor = ObsidianInk)
+                    } else {
+                        EditorialTag("● ${job.sourcePlatform} Live", containerColor = Color(0xFFF0FDFA), contentColor = StatusVerifiedGreen, borderColor = StatusVerifiedGreen.copy(alpha = 0.4f))
+                    }
+                    EditorialTag(if (job.isRemote) "Remote" else job.employmentType.replace("_", " "))
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CompanyLogoBadge(job.company, job.applicationUrl, job.location, size = 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(job.title, style = MaterialTheme.typography.titleMedium, color = ObsidianInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(job.company, style = MaterialTheme.typography.bodyMedium, color = InkSoft, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(job.location, style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+                if (job.skillsPreview.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        job.skillsPreview.forEach { EditorialTag(it, containerColor = Color(0xF2FFFFFF), contentColor = ObsidianInk, borderColor = HairlineLight) }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = HairlineLight)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Full description ready", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+                    EditorialPrimaryButton("View →", onClick = onClick)
+                }
             }
-            EditorialTag(if (job.isRemote) "Remote" else job.employmentType.replace("_", " "))
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InitialsBadge(job.company, size = 42.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(job.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(job.company, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(job.location, style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
-        if (job.skillsPreview.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                job.skillsPreview.forEach { EditorialTag(it) }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Full description ready", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
-            EditorialPrimaryButton("View →", onClick = onClick)
         }
     }
 }
