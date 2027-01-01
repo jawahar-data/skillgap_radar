@@ -55,7 +55,7 @@ _pending_email_otps: dict[str, tuple[str, datetime]] = {}
 
 
 def _send_otp_email(to_email: str, otp_code: str) -> bool:
-    """Deliver 6-digit OTP via Brevo HTTPS API, Resend HTTPS API, or SMTP fallback.
+    """Deliver 6-digit OTP via Mailjet HTTPS API, Brevo HTTPS API, Resend HTTPS API, or SMTP fallback.
     Render's free tier blocks outbound SMTP ports (25/465/587), so HTTPS APIs are preferred.
     """
     settings = get_settings()
@@ -66,7 +66,33 @@ def _send_otp_email(to_email: str, otp_code: str) -> bool:
     )
     sender = settings.smtp_from_email.strip()
 
-    # 1. Brevo HTTPS API (port 443 — works on Render free tier!)
+    # 1. Mailjet HTTPS API v3.1 (port 443 — free 200/day to ANY user, no custom domain needed!)
+    if settings.mailjet_configured:
+        try:
+            resp = httpx.post(
+                "https://api.mailjet.com/v3.1/send",
+                auth=(settings.mailjet_api_key.strip(), settings.mailjet_api_secret.strip()),
+                json={
+                    "Messages": [
+                        {
+                            "From": {"Email": sender, "Name": "SkillGap Radar AI"},
+                            "To": [{"Email": to_email}],
+                            "Subject": subject,
+                            "TextPart": text_body,
+                        }
+                    ]
+                },
+                timeout=12.0,
+            )
+            if 200 <= resp.status_code < 300:
+                return True
+            logger.error("Mailjet OTP send failed with HTTP %s: %s", resp.status_code, resp.text[:250])
+            return False
+        except Exception as exc:
+            logger.error("Mailjet OTP request error: %s", type(exc).__name__)
+            return False
+
+    # 2. Brevo HTTPS API (port 443 — works on Render free tier!)
     if settings.brevo_api_key:
         try:
             resp = httpx.post(

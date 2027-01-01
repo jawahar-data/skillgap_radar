@@ -122,6 +122,7 @@ def create_app() -> FastAPI:
                 "google_oauth_configured": settings.google_oauth_configured,
                 "fcm_configured": settings.fcm_configured,
                 "smtp_configured": settings.smtp_configured,
+                "mailjet_configured": settings.mailjet_configured,
                 "brevo_configured": bool(settings.brevo_api_key),
                 "resend_configured": bool(settings.resend_api_key),
                 "email_configured": settings.email_configured,

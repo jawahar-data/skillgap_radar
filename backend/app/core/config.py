@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     google_oauth_client_id: str = ""
     fcm_credentials_path: str = ""
     brevo_api_key: str = ""
+    mailjet_api_key: str = ""
+    mailjet_api_secret: str = ""
     resend_api_key: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
@@ -122,8 +124,17 @@ class Settings(BaseSettings):
         return bool(self.smtp_host and self.smtp_user and self.smtp_password)
 
     @property
+    def mailjet_configured(self) -> bool:
+        return bool(self.mailjet_api_key and self.mailjet_api_secret)
+
+    @property
     def email_configured(self) -> bool:
-        return bool(self.brevo_api_key or self.resend_api_key or self.smtp_configured)
+        return bool(
+            self.mailjet_configured
+            or self.brevo_api_key
+            or self.resend_api_key
+            or self.smtp_configured
+        )
 
     @property
     def seed_data_dir(self) -> Path:

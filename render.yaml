@@ -37,7 +37,11 @@ services:
       - key: ENABLE_ARBEITNOW_SYNC
         value: "true"
       # Email OTP delivery — Render free tier blocks SMTP ports 25/465/587.
-      # Recommended: set BREVO_API_KEY (free 300/day HTTPS API) + SMTP_FROM_EMAIL (your verified Gmail).
+      # Recommended: Mailjet (free 200/day to ANY user) or Brevo (free 300/day).
+      - key: MAILJET_API_KEY
+        sync: false
+      - key: MAILJET_API_SECRET
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: RESEND_API_KEY
