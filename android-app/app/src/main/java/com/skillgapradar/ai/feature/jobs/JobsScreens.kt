@@ -110,13 +110,14 @@ fun JobsScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // Hero Banner with bundled editorial photo
+            // Hero Banner with bundled editorial photo (Option 1 — twilight glass architecture)
             item {
                 Box(modifier = Modifier.fillMaxWidth().background(ObsidianInk)) {
                     Image(
-                        painter = painterResource(R.drawable.hero_careers),
+                        painter = painterResource(R.drawable.hero_search_bg),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         modifier = Modifier.matchParentSize()
                     )
                     Box(
@@ -124,7 +125,7 @@ fun JobsScreen(
                             .matchParentSize()
                             .background(
                                 Brush.verticalGradient(
-                                    colors = listOf(Color(0xDD0A0A0A), Color(0xB80A0A0A), Color(0xDF0A0A0A))
+                                    colors = listOf(Color(0x990A0A0A), Color(0x880A0A0A), Color(0xC80A0A0A))
                                 )
                             )
                     )
