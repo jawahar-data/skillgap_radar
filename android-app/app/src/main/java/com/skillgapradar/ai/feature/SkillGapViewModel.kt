@@ -129,7 +129,9 @@ class SkillGapViewModel @Inject constructor(
         _state.update { it.copy(isLoading = true, authError = null) }
         repo.login(identifier, password, otpToken = null)
             .onSuccess { me ->
-                _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                val donePrefs = _state.value.onboardingPrefs.copy(done = true)
+                repo.saveOnboardingPrefs(donePrefs)
+                _state.update { it.copy(isLoading = false, isAuthenticated = true, onboardingPrefs = donePrefs, me = me, authError = null) }
                 refreshSignedInData()
                 onSuccess()
             }
@@ -185,7 +187,9 @@ class SkillGapViewModel @Inject constructor(
         _state.update { it.copy(isLoading = true, authError = null) }
         repo.login(st.otpEmail, password, st.otpVerifiedToken)
             .onSuccess { me ->
-                _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                val donePrefs = _state.value.onboardingPrefs.copy(done = true)
+                repo.saveOnboardingPrefs(donePrefs)
+                _state.update { it.copy(isLoading = false, isAuthenticated = true, onboardingPrefs = donePrefs, me = me, authError = null) }
                 refreshSignedInData()
                 onSuccess()
             }
@@ -204,7 +208,9 @@ class SkillGapViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, authError = null) }
             repo.register(fullName, st.otpEmail, password, confirm, st.otpVerifiedToken)
                 .onSuccess { me ->
-                    _state.update { it.copy(isLoading = false, isAuthenticated = true, me = me, authError = null) }
+                    val donePrefs = _state.value.onboardingPrefs.copy(done = true)
+                    repo.saveOnboardingPrefs(donePrefs)
+                    _state.update { it.copy(isLoading = false, isAuthenticated = true, onboardingPrefs = donePrefs, me = me, authError = null) }
                     refreshSignedInData()
                     onSuccess()
                 }

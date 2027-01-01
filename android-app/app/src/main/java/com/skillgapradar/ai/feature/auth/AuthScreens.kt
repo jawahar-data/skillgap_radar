@@ -36,10 +36,18 @@ import com.skillgapradar.ai.feature.OtpAuthStep
 import kotlinx.coroutines.delay
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
+fun SplashScreen(isReady: Boolean, onFinished: () -> Unit) {
+    val latestOnFinished by rememberUpdatedState(onFinished)
+    var minDelayDone by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
-        delay(800)
-        onFinished()
+        delay(650)
+        minDelayDone = true
+    }
+    LaunchedEffect(minDelayDone, isReady) {
+        if (minDelayDone && isReady) {
+            latestOnFinished()
+        }
     }
     Box(
         modifier = Modifier

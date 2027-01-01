@@ -115,10 +115,11 @@ private fun SkillGapNavRoot(vm: SkillGapViewModel, state: AppUiState) {
             modifier = Modifier.padding(padding)
         ) {
             composable("splash") {
-                SplashScreen {
+                val latestState by rememberUpdatedState(state)
+                SplashScreen(isReady = !latestState.isCheckingSession) {
                     val dest = when {
-                        state.isAuthenticated -> "jobs"
-                        state.onboardingPrefs.done -> "login"
+                        latestState.isAuthenticated -> "jobs"
+                        latestState.onboardingPrefs.done -> "login"
                         else -> "onboarding"
                     }
                     navController.navigate(dest) { popUpTo("splash") { inclusive = true } }
