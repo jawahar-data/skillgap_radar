@@ -14,9 +14,18 @@ from fastapi.testclient import TestClient
 _TMP_DIR = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TMP_DIR.name, 'test_skillgap.db').as_posix()}"
 os.environ["UPLOAD_DIR"] = str(Path(_TMP_DIR.name, "uploads"))
-os.environ["APP_ENV"] = "development"
-os.environ["SEED_DEV_ACCOUNTS"] = "true"
+os.environ["APP_ENV"] = "production"
+os.environ["SEED_DEV_ACCOUNTS"] = "false"
+os.environ["OWNER_EMAIL"] = "owner.test@skillgapradar.dev"
+os.environ["OWNER_NAME"] = "Test Owner"
+os.environ["OWNER_PASSWORD"] = "OwnerSecret!999"
 os.environ["RATE_LIMIT_PER_MINUTE"] = "1000"
+
+TEST_OWNER_EMAIL = "owner.test@skillgapradar.dev"
+TEST_OWNER_PASS = "OwnerSecret!999"
+TEST_USER_EMAIL = "learner.test@skillgapradar.dev"
+TEST_USER_NAME = "Learner Test User"
+TEST_USER_PASS = "LearnerPass!123"
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import SessionLocal, init_db  # noqa: E402
@@ -33,6 +42,18 @@ def client():
     with SessionLocal() as db:
         seed_database(db)
     with TestClient(app) as c:
+        # Create one isolated regular test learner (never relies on demo accounts)
+        c.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": TEST_USER_NAME,
+                "email": TEST_USER_EMAIL,
+                "password": TEST_USER_PASS,
+                "confirm_password": TEST_USER_PASS,
+                "country": "India",
+                "preferred_language": "English",
+            },
+        )
         yield c
     engine.dispose()
 
@@ -99,11 +120,8 @@ def test_full_end_to_end_career_intelligence_journey(client: TestClient):
     tokens = reg.json()
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
     assert tokens["user"]["is_premium"] is False
-    assert tokens["dev_verification_token"]
-
-    # Verify email
-    ve = client.post("/api/v1/auth/verify-email", json={"token": tokens["dev_verification_token"]})
-    assert ve.status_code == 200
+    # Verify dev_verification_token is NOT exposed in production mode
+    assert tokens["dev_verification_token"] is None
 
     # 2. Select Data Engineer career & update profile
     careers = client.get("/api/v1/careers").json()
@@ -330,11 +348,40 @@ def test_full_end_to_end_career_intelligence_journey(client: TestClient):
     assert client.get("/api/v1/users/me", headers=headers).status_code == 401
 
 
+def test_demo_accounts_removed_and_owner_999_premium(client: TestClient):
+    # Legacy demo accounts must NOT exist
+    for demo_email in (
+        "free.demo@skillgapradar.dev",
+        "premium.demo@skillgapradar.dev",
+        "admin.demo@skillgapradar.dev",
+    ):
+        r = client.post("/api/v1/auth/login", json={"email": demo_email, "password": "ChangeMe_Free123!"})
+        assert r.status_code == 401
+        assert "account not found" in r.json()["detail"].lower()
+
+    # Env-driven Owner account exists with admin + ₹999/yr premium_annual
+    owner_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": TEST_OWNER_EMAIL, "password": TEST_OWNER_PASS},
+    )
+    assert owner_login.status_code == 200
+    owner_user = owner_login.json()["user"]
+    assert owner_user["role"] == "admin"
+    assert owner_user["is_verified"] is True
+    assert owner_user["is_premium"] is True
+
+    me = client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {owner_login.json()['access_token']}"},
+    )
+    assert me.status_code == 200
+    assert me.json()["subscription_plan_code"] == "premium_annual"
+
+
 def test_admin_analytics_and_dag_cycle_prevention(client: TestClient):
-    s = get_settings()
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": s.dev_admin_email, "password": s.dev_admin_password},
+        json={"email": TEST_OWNER_EMAIL, "password": TEST_OWNER_PASS},
     )
     assert login.status_code == 200
     admin_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
@@ -372,10 +419,9 @@ def test_admin_analytics_and_dag_cycle_prevention(client: TestClient):
 
 
 def test_refresh_logout_and_password_reset(client: TestClient):
-    s = get_settings()
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": s.dev_free_email, "password": s.dev_free_password},
+        json={"email": TEST_USER_EMAIL, "password": TEST_USER_PASS},
     )
     assert login.status_code == 200
     access = login.json()["access_token"]
@@ -390,59 +436,72 @@ def test_refresh_logout_and_password_reset(client: TestClient):
     assert out.status_code == 200
     assert client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {access}"}).status_code == 401
 
-    # Forgot password flow (returns generic response; dev token only in dev env)
-    fp = client.post("/api/v1/auth/forgot-password", json={"email": s.dev_free_email})
+    # Forgot password flow hides dev_token in production
+    fp = client.post("/api/v1/auth/forgot-password", json={"email": TEST_USER_EMAIL})
     assert fp.status_code == 200
-    dev_tok = fp.json()["dev_token"]
-    assert dev_tok
-    rst = client.post(
-        "/api/v1/auth/reset-password",
-        json={
-            "token": dev_tok,
-            "new_password": s.dev_free_password,
-            "confirm_password": s.dev_free_password,
-        },
-    )
-    assert rst.status_code == 200
+    assert fp.json()["dev_token"] is None
 
 
-def test_email_otp_then_password_login_and_register(client: TestClient):
-    s = get_settings()
+def test_realtime_email_otp_no_dev_bypass(client: TestClient, monkeypatch):
+    from app.api.v1 import auth as auth_mod
 
-    # 1. Existing user: request OTP -> reject wrong OTP -> verify OTP -> login with password + otp_token
-    req = client.post("/api/v1/auth/request-otp", json={"email": s.dev_free_email})
+    # 1. Without SMTP configured, request-otp MUST fail with 503 instead of exposing a fake OTP
+    monkeypatch.setenv("SMTP_HOST", "")
+    monkeypatch.setenv("SMTP_USER", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    get_settings.cache_clear()
+    no_smtp = client.post("/api/v1/auth/request-otp", json={"email": TEST_USER_EMAIL})
+    assert no_smtp.status_code == 503
+
+    # 2. With SMTP configured, mock SMTP transport and confirm real OTP is sent and NEVER returned in JSON
+    sent_otps: dict[str, str] = {}
+
+    def _fake_send(to_email: str, otp_code: str) -> bool:
+        sent_otps[to_email] = otp_code
+        return True
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_USER", "mailer@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "app-password")
+    monkeypatch.setattr(auth_mod, "_send_otp_email", _fake_send)
+    get_settings.cache_clear()
+
+    req = client.post("/api/v1/auth/request-otp", json={"email": TEST_USER_EMAIL})
     assert req.status_code == 200
     body = req.json()
     assert body["email_exists"] is True
-    assert body["dev_otp"] and len(body["dev_otp"]) == 6
+    assert body["smtp_sent"] is True
+    assert "dev_otp" not in body
+    otp = sent_otps[TEST_USER_EMAIL]
+    assert len(otp) == 6
 
-    bad = client.post("/api/v1/auth/verify-otp", json={"email": s.dev_free_email, "otp": "000000"})
-    if body["dev_otp"] != "000000":
+    bad = client.post("/api/v1/auth/verify-otp", json={"email": TEST_USER_EMAIL, "otp": "000000"})
+    if otp != "000000":
         assert bad.status_code == 400
 
-    ver = client.post("/api/v1/auth/verify-otp", json={"email": s.dev_free_email, "otp": body["dev_otp"]})
+    ver = client.post("/api/v1/auth/verify-otp", json={"email": TEST_USER_EMAIL, "otp": otp})
     assert ver.status_code == 200
     proof = ver.json()["otp_verified_token"]
 
-    # Wrong proof token must fail login
     bad_login = client.post(
         "/api/v1/auth/login",
-        json={"email": s.dev_free_email, "password": s.dev_free_password, "otp_token": "tampered"},
+        json={"email": TEST_USER_EMAIL, "password": TEST_USER_PASS, "otp_token": "tampered"},
     )
     assert bad_login.status_code == 401
 
     ok_login = client.post(
         "/api/v1/auth/login",
-        json={"email": s.dev_free_email, "password": s.dev_free_password, "otp_token": proof},
+        json={"email": TEST_USER_EMAIL, "password": TEST_USER_PASS, "otp_token": proof},
     )
     assert ok_login.status_code == 200
 
-    # 2. Brand-new email: request OTP -> verify OTP -> register arrives pre-verified!
+    # 3. Brand-new email: request OTP -> verify OTP -> register arrives pre-verified!
     new_email = "otp.newuser@skillgapradar.dev"
     req_new = client.post("/api/v1/auth/request-otp", json={"email": new_email})
     assert req_new.status_code == 200
     assert req_new.json()["email_exists"] is False
-    ver_new = client.post("/api/v1/auth/verify-otp", json={"email": new_email, "otp": req_new.json()["dev_otp"]})
+    assert "dev_otp" not in req_new.json()
+    ver_new = client.post("/api/v1/auth/verify-otp", json={"email": new_email, "otp": sent_otps[new_email]})
     assert ver_new.status_code == 200
     reg = client.post(
         "/api/v1/auth/register",
@@ -456,19 +515,17 @@ def test_email_otp_then_password_login_and_register(client: TestClient):
     )
     assert reg.status_code == 201
     assert reg.json()["user"]["is_verified"] is True
-    # Cleanup
     client.delete("/api/v1/users/me", headers={"Authorization": f"Bearer {reg.json()['access_token']}"})
+    get_settings.cache_clear()
 
 
 def test_duplicate_email_username_and_login_errors(client: TestClient):
-    s = get_settings()
-
     # Duplicate email (case-insensitive)
     dup_email = client.post(
         "/api/v1/auth/register",
         json={
             "full_name": "Unique Person Name",
-            "email": s.dev_free_email.upper(),
+            "email": TEST_USER_EMAIL.upper(),
             "password": "StrongPassword!1",
             "confirm_password": "StrongPassword!1",
         },
@@ -477,17 +534,10 @@ def test_duplicate_email_username_and_login_errors(client: TestClient):
     assert "email already exists" in dup_email.json()["detail"].lower()
 
     # Duplicate username / full_name (case-insensitive)
-    free_login = client.post(
-        "/api/v1/auth/login",
-        json={"email": s.dev_free_email, "password": s.dev_free_password},
-    )
-    assert free_login.status_code == 200
-    existing_name = free_login.json()["user"]["full_name"]
-
     dup_name = client.post(
         "/api/v1/auth/register",
         json={
-            "full_name": existing_name.upper(),
+            "full_name": TEST_USER_NAME.upper(),
             "email": "brand.new.unique@skillgapradar.dev",
             "password": "StrongPassword!1",
             "confirm_password": "StrongPassword!1",
@@ -506,7 +556,7 @@ def test_duplicate_email_username_and_login_errors(client: TestClient):
 
     wrong_pw = client.post(
         "/api/v1/auth/login",
-        json={"email": s.dev_free_email, "password": "WrongPassword!9"},
+        json={"email": TEST_USER_EMAIL, "password": "WrongPassword!9"},
     )
     assert wrong_pw.status_code == 401
     assert "incorrect password" in wrong_pw.json()["detail"].lower()
@@ -514,7 +564,7 @@ def test_duplicate_email_username_and_login_errors(client: TestClient):
     # Returning user can sign in directly using username (full_name) without OTP
     username_login = client.post(
         "/api/v1/auth/login",
-        json={"email": existing_name, "password": s.dev_free_password},
+        json={"email": TEST_USER_NAME, "password": TEST_USER_PASS},
     )
     assert username_login.status_code == 200
-    assert username_login.json()["user"]["email"] == s.dev_free_email
+    assert username_login.json()["user"]["email"] == TEST_USER_EMAIL

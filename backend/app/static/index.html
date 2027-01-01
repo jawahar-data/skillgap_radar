@@ -841,7 +841,6 @@
             <span class="muted" id="otp-target-label">Code sent</span>
             <button type="button" class="btn btn-ghost btn-sm" onclick="resetAuthToEmail()">Change Email</button>
           </div>
-          <div id="dev-otp-notice" class="intent-banner hidden"></div>
           <label class="field">6-Digit Email OTP</label>
           <input class="ctrl" id="auth-otp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="000000" style="letter-spacing:0.35em; font-size:20px; font-weight:800; text-align:center;" />
           <button type="submit" class="btn" style="width:100%; margin-top:18px;">Verify OTP &amp; Continue →</button>
@@ -871,14 +870,6 @@
           <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:8px;" onclick="resetAuthToEmail()">Use a different email</button>
         </form>
 
-        <details style="margin-top:24px; border-top:1px solid var(--line); padding-top:14px;">
-          <summary class="muted" style="cursor:pointer; font-size:12px;">Developer test emails (still verified via OTP)</summary>
-          <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('free.demo@skillgapradar.dev')">Free</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('premium.demo@skillgapradar.dev')">Premium</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="prefillEmailOtp('admin.demo@skillgapradar.dev')">Admin</button>
-          </div>
-        </details>
       </div>
     </div>
   </main>
@@ -1410,7 +1401,6 @@
       document.getElementById("otp-verify-form").classList.add("hidden");
       document.getElementById("login-form").classList.add("hidden");
       document.getElementById("register-form").classList.add("hidden");
-      document.getElementById("dev-otp-notice").classList.add("hidden");
     }
 
     function resetAuthToEmail() {
@@ -1422,7 +1412,6 @@
       document.getElementById("otp-verify-form").classList.add("hidden");
       document.getElementById("login-form").classList.add("hidden");
       document.getElementById("register-form").classList.add("hidden");
-      document.getElementById("dev-otp-notice").classList.add("hidden");
     }
 
     async function doDirectLogin() {
@@ -1447,12 +1436,6 @@
       }
     }
 
-    function prefillEmailOtp(email) {
-      resetAuthToEmail();
-      document.getElementById("auth-email").value = email;
-      requestEmailOtp();
-    }
-
     async function requestEmailOtp() {
       clearAuthError();
       const email = document.getElementById("auth-email").value.trim();
@@ -1474,13 +1457,6 @@
         document.getElementById("otp-request-form").classList.add("hidden");
         document.getElementById("otp-verify-form").classList.remove("hidden");
         document.getElementById("auth-otp").value = "";
-        const devBox = document.getElementById("dev-otp-notice");
-        if (res.dev_otp) {
-          devBox.innerHTML = `<strong>Development Mode (no SMTP email server configured):</strong> Your 6-digit OTP is <strong style="font-size:16px; letter-spacing:0.15em;">${esc(res.dev_otp)}</strong>`;
-          devBox.classList.remove("hidden");
-        } else {
-          devBox.classList.add("hidden");
-        }
         toast(res.message);
       } catch (e) {
         setAuthError(e.message);

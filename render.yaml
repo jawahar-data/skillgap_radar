@@ -19,6 +19,13 @@ services:
         value: "false"
       - key: SEED_DEV_ACCOUNTS
         value: "false"
+      # Single Owner account with ₹999/yr Premium Annual + Admin access (set privately in Render dashboard):
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
       - key: BILLING_ENV
         value: sandbox
       - key: JWT_SECRET_KEY

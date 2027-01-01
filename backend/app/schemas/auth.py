@@ -44,7 +44,6 @@ class RequestOtpResponse(BaseModel):
     email_exists: bool
     smtp_sent: bool
     expires_in_minutes: int = 10
-    dev_otp: Optional[str] = None
 
 
 class VerifyOtpResponse(BaseModel):

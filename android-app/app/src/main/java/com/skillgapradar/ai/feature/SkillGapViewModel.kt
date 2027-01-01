@@ -29,7 +29,6 @@ data class AppUiState(
     // Auth OTP state (for post-preferences new users)
     val otpStep: OtpAuthStep = OtpAuthStep.REQUEST_EMAIL,
     val otpEmail: String = "",
-    val otpDevCode: String? = null,
     val otpVerifiedToken: String? = null,
     val otpEmailExists: Boolean = false,
     // Authenticated User
@@ -141,7 +140,7 @@ class SkillGapViewModel @Inject constructor(
 
     // ---- Post-Preferences OTP Flow ----
     fun resetOtpFlow() = _state.update {
-        it.copy(otpStep = OtpAuthStep.REQUEST_EMAIL, otpDevCode = null, otpVerifiedToken = null, authError = null)
+        it.copy(otpStep = OtpAuthStep.REQUEST_EMAIL, otpVerifiedToken = null, authError = null)
     }
 
     fun requestOtp(email: String) = viewModelScope.launch {
@@ -153,7 +152,6 @@ class SkillGapViewModel @Inject constructor(
                         isLoading = false,
                         otpStep = OtpAuthStep.ENTER_OTP,
                         otpEmailExists = res.emailExists,
-                        otpDevCode = res.devOtp,
                         infoMessage = res.message
                     )
                 }

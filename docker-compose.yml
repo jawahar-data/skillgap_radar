@@ -40,7 +40,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-skillgap}:${POSTGRES_PASSWORD:-skillgap_dev_password}@postgres:5432/${POSTGRES_DB:-skillgap_radar}
       APP_ENV: development
-      SEED_DEV_ACCOUNTS: "true"
+      SEED_DEV_ACCOUNTS: "false"
     ports:
       - "8000:8000"
     volumes:

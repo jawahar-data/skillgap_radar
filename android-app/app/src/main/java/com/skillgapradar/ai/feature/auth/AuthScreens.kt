@@ -476,12 +476,8 @@ fun OtpAuthScreen(
 
                     OtpAuthStep.ENTER_OTP -> {
                         Text("Enter 6-Digit OTP", style = MaterialTheme.typography.headlineMedium)
-                        Text("Code sent to ${state.otpEmail}", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
+                        Text("A 6-digit verification code has been sent to ${state.otpEmail}", style = MaterialTheme.typography.bodyMedium, color = MutedGrey)
                         Spacer(Modifier.height(12.dp))
-                        if (!state.otpDevCode.isNullOrBlank()) {
-                            InlineAlertBox("Development mode OTP: ${state.otpDevCode}", isError = false)
-                            Spacer(Modifier.height(12.dp))
-                        }
                         OutlinedTextField(
                             value = otp,
                             onValueChange = { if (it.length <= 6) otp = it.filter(Char::isDigit) },

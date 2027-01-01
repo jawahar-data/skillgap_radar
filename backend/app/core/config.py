@@ -44,14 +44,13 @@ class Settings(BaseSettings):
     upload_dir: str = str(BACKEND_ROOT / "uploads" / "resumes")
     max_resume_size_mb: int = 5
 
-    # Seeded Dev Accounts (only created in development when explicitly enabled)
-    seed_dev_accounts: bool = True
-    dev_free_email: str = "free.demo@skillgapradar.dev"
-    dev_free_password: str = "ChangeMe_Free123!"
-    dev_premium_email: str = "premium.demo@skillgapradar.dev"
-    dev_premium_password: str = "ChangeMe_Prem123!"
-    dev_admin_email: str = "admin.demo@skillgapradar.dev"
-    dev_admin_password: str = "ChangeMe_Admin123!"
+    # Optional single Owner account with ₹999/yr Premium Annual (set via environment variables only — never hardcode!)
+    owner_email: str = ""
+    owner_name: str = "SkillGap Owner"
+    owner_password: str = ""
+
+    # Legacy flag kept false; demo accounts are disabled and cleaned up on startup
+    seed_dev_accounts: bool = False
 
     # External Job Providers
     enable_remotive_sync: bool = True

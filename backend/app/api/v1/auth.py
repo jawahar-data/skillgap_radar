@@ -99,10 +99,24 @@ def _user_summary(db: Session, user: User) -> UserSummary:
 def request_email_otp(payload: RequestOtpRequest, db: Session = Depends(get_db)):
     settings = get_settings()
     email = payload.email.lower().strip()
-    user = db.scalar(select(User).where(User.email == email))
+    if not settings.smtp_configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Real-time email OTP service is not configured. Please set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM_EMAIL on the server.",
+        )
+
+    user = db.scalar(select(User).where(func.lower(User.email) == email))
     otp_code = f"{secrets.randbelow(900000) + 100000}"
     otp_hash = hash_opaque_token(f"{email}:{otp_code}")
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=10)
+
+    smtp_sent = _send_otp_email(email, otp_code)
+    if not smtp_sent:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not deliver the verification email right now. Please verify your email address and try again.",
+        )
 
     if user:
         db.add(
@@ -116,20 +130,17 @@ def request_email_otp(payload: RequestOtpRequest, db: Session = Depends(get_db))
         db.commit()
     else:
         with _pending_otp_lock:
+            # Prune expired OTP entries to prevent unbounded memory growth
+            expired = [k for k, (_h, exp) in _pending_email_otps.items() if exp < now]
+            for k in expired:
+                _pending_email_otps.pop(k, None)
             _pending_email_otps[email] = (otp_hash, expires_at)
 
-    smtp_sent = _send_otp_email(email, otp_code)
-    message = (
-        f"A 6-digit verification code has been sent to {email}."
-        if smtp_sent
-        else "SMTP is not configured on this server — use the development OTP code shown below."
-    )
     return RequestOtpResponse(
-        message=message,
+        message=f"A 6-digit verification code has been sent to {email}.",
         email_exists=bool(user),
-        smtp_sent=smtp_sent,
+        smtp_sent=True,
         expires_in_minutes=10,
-        dev_otp=otp_code if (not settings.is_production and not smtp_sent) else None,
     )
 
 

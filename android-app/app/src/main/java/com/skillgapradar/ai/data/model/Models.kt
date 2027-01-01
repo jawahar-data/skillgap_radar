@@ -69,8 +69,7 @@ data class RequestOtpResponse(
     val message: String,
     @SerializedName("email_exists") val emailExists: Boolean,
     @SerializedName("smtp_sent") val smtpSent: Boolean,
-    @SerializedName("expires_in_minutes") val expiresInMinutes: Int = 10,
-    @SerializedName("dev_otp") val devOtp: String? = null
+    @SerializedName("expires_in_minutes") val expiresInMinutes: Int = 10
 )
 
 data class VerifyOtpRequest(val email: String, val otp: String)

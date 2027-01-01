@@ -329,77 +329,79 @@ def seed_database(db: Session) -> dict[str, int]:
             db.flush()
         plan_by_code[plan.code] = plan
 
-    # 8. Optional Development Test Accounts (Free, Premium, Admin)
-    if settings.seed_dev_accounts and not settings.is_production:
-        de_role = role_by_slug.get("data-engineer")
-        dev_users = [
-            (settings.dev_free_email, settings.dev_free_password, "Demo Free Learner", "user", "free"),
-            (settings.dev_premium_email, settings.dev_premium_password, "Demo Premium Learner", "user", "premium_monthly"),
-            (settings.dev_admin_email, settings.dev_admin_password, "SkillGap Admin", "admin", "premium_annual"),
-        ]
-        for email, pwd, name, role, plan_code in dev_users:
-            email_l = email.lower()
-            user = db.scalar(select(User).where(User.email == email_l))
-            if not user:
-                user = User(
-                    email=email_l,
-                    password_hash=hash_password(pwd),
-                    full_name=name,
-                    country="India",
-                    preferred_language="English",
-                    role=role,
-                    is_verified=True,
-                    is_active=True,
+    # 8. Remove any legacy demo accounts left over from development stage
+    legacy_demo_emails = (
+        "free.demo@skillgapradar.dev",
+        "premium.demo@skillgapradar.dev",
+        "admin.demo@skillgapradar.dev",
+    )
+    removed_demos = 0
+    for demo_email in legacy_demo_emails:
+        demo_user = db.scalar(select(User).where(User.email == demo_email))
+        if demo_user:
+            db.delete(demo_user)
+            removed_demos += 1
+    if removed_demos:
+        db.flush()
+    counts["removed_demo_accounts"] = removed_demos
+
+    # 9. Single env-driven Owner account with ₹999/yr Premium Annual subscription
+    #    Configure OWNER_EMAIL, OWNER_NAME, and OWNER_PASSWORD strictly via environment variables (never in code/Git).
+    owner_email = settings.owner_email.lower().strip()
+    owner_password = settings.owner_password
+    owner_plan = plan_by_code.get("premium_annual")
+    if owner_email and owner_password:
+        owner_user = db.scalar(select(User).where(User.email == owner_email))
+        if not owner_user:
+            owner_user = User(
+                email=owner_email,
+                password_hash=hash_password(owner_password),
+                full_name=settings.owner_name.strip() or "SkillGap Owner",
+                country="India",
+                preferred_language="English",
+                role="admin",
+                is_verified=True,
+                is_active=True,
+            )
+            db.add(owner_user)
+            db.flush()
+            db.add(UserProfile(user_id=owner_user.id))
+            db.add(NotificationPreference(user_id=owner_user.id))
+        else:
+            owner_user.role = "admin"
+            owner_user.is_verified = True
+            owner_user.is_active = True
+
+        if owner_plan:
+            active_annual = db.scalar(
+                select(Subscription).where(
+                    Subscription.user_id == owner_user.id,
+                    Subscription.plan_id == owner_plan.id,
+                    Subscription.status == "active",
                 )
-                db.add(user)
-                db.flush()
+            )
+            if not active_annual:
+                # Deactivate any prior free/other active subscriptions so only ₹999 Premium Annual is active
+                for old_sub in db.scalars(
+                    select(Subscription).where(
+                        Subscription.user_id == owner_user.id,
+                        Subscription.status == "active",
+                    )
+                ).all():
+                    old_sub.status = "expired"
                 db.add(
-                    UserProfile(
-                        user_id=user.id,
-                        education="B.Tech Computer Science",
-                        experience_level="student",
-                        years_of_experience=0.0,
-                        target_role_id=de_role.id if de_role else None,
-                        preferred_location="Bengaluru",
-                        work_mode="remote",
-                        employment_type="internship",
-                        weekly_hours=12,
-                        learning_budget=500.0,
+                    Subscription(
+                        user_id=owner_user.id,
+                        plan_id=owner_plan.id,
+                        status="active",
+                        provider="owner_grant",
+                        purchase_token=f"owner_annual_999_{owner_user.id}",
+                        starts_at=datetime.now(timezone.utc),
+                        expires_at=datetime.now(timezone.utc) + timedelta(days=365),
+                        auto_renew=False,
                     )
                 )
-                db.add(NotificationPreference(user_id=user.id))
-                # Starter sample skills only for explicitly seeded demo accounts
-                for s_slug, prof in [("python", 65), ("sql", 55), ("git", 60)]:
-                    sk = skill_by_slug.get(s_slug)
-                    if sk:
-                        db.add(
-                            UserSkill(
-                                user_id=user.id,
-                                skill_id=sk.id,
-                                proficiency_level=prof,
-                                confidence_score=0.6,
-                                source="manual",
-                                is_verified=False,
-                            )
-                        )
-                plan = plan_by_code.get(plan_code)
-                if plan:
-                    db.add(
-                        Subscription(
-                            user_id=user.id,
-                            plan_id=plan.id,
-                            status="active",
-                            provider="sandbox" if plan_code != "free" else "system",
-                            purchase_token=f"dev_seed_{role}_{plan_code}_{email_l}",
-                            starts_at=datetime.now(timezone.utc),
-                            expires_at=(
-                                datetime.now(timezone.utc) + timedelta(days=365)
-                                if plan_code != "free"
-                                else None
-                            ),
-                            auto_renew=False,
-                        )
-                    )
+        counts["owner_account_ready"] = 1
 
     db.commit()
     return counts
