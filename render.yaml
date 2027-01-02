@@ -26,7 +26,7 @@ services:
       - key: OWNER_PASSWORD
         sync: false
       - key: BILLING_ENV
-        value: sandbox
+        value: google_play
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS

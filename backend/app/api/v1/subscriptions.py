@@ -90,6 +90,13 @@ def verify_purchase(
             detail="Wire google-api-python-client Play Developer API credentials for live Google Play verification.",
         )
 
+    # Block free sandbox self-upgrades for regular users in production!
+    if settings.is_production and user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Paid subscriptions are processed via Google Play Billing. Free sandbox upgrades are disabled in production.",
+        )
+
     # Sandbox / development testing mode — never charges real money
     if not payload.purchase_token.startswith(("sandbox_", "test_")):
         raise HTTPException(

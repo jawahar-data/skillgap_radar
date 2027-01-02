@@ -182,10 +182,18 @@ fun SubscriptionPlansScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        val allowSandbox = state.subscriptionStatus?.billingEnv == "sandbox" && state.me?.user?.role == "admin"
         TextButton(onClick = onBack) { Text("← BACK") }
         SectionEyebrow("Membership & Billing")
         Text("Subscription Plans", style = MaterialTheme.typography.headlineLarge)
-        InlineAlertBox("Development Sandbox Mode: activating a test plan charges ₹0. Production builds verify purchases via Google Play Billing.", isError = false)
+        InlineAlertBox(
+            if (allowSandbox) {
+                "Admin Test Mode: sandbox activation charges ₹0 (disabled for regular users in production)."
+            } else {
+                "Paid subscriptions are billed securely through Google Play Billing when purchased on Google Play."
+            },
+            isError = false
+        )
 
         state.plans.forEach { plan ->
             val isCurrent = state.me?.subscriptionPlanCode == plan.code
@@ -209,11 +217,12 @@ fun SubscriptionPlansScreen(
                 Spacer(Modifier.height(14.dp))
                 when {
                     isCurrent -> EditorialTag("Active Plan", containerColor = ObsidianInk, contentColor = PureWhite)
-                    plan.code != "free" -> EditorialPrimaryButton(
-                        text = if (state.isLoading) "Activating…" else "Activate (Sandbox)",
+                    plan.code != "free" && allowSandbox -> EditorialPrimaryButton(
+                        text = if (state.isLoading) "Activating…" else "Activate (Admin Test)",
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { onUpgradeSandbox(plan.code) }
                     )
+                    plan.code != "free" -> EditorialTag("Available via Google Play")
                 }
             }
         }

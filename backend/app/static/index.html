@@ -938,7 +938,7 @@
         <div>
           <div class="section-eyebrow">Membership &amp; Billing</div>
           <h1 class="section-title">Subscription Plans</h1>
-          <p class="soft" style="margin-top:4px;">Manage your plan separately from your learning workspace. Sandbox mode charges <strong>₹0</strong> during development.</p>
+          <p class="soft" style="margin-top:4px;">Manage your membership separately from your learning workspace.</p>
         </div>
         <button class="btn btn-outline btn-sm" onclick="showView('workspace')">← Back to Learner Workspace</button>
       </div>
@@ -1167,16 +1167,30 @@
       const root = document.getElementById("plans-content");
       root.innerHTML = `<div class="card muted">Loading subscription plans…</div>`;
       try {
-        const plans = await api("/subscriptions/plans");
+        const [plans, statusInfo] = await Promise.all([
+          api("/subscriptions/plans"),
+          api("/subscriptions/status").catch(() => ({ billing_env: "google_play" })),
+        ]);
+        const allowSandbox = statusInfo.billing_env === "sandbox" && currentUser?.user?.role === "admin";
+        const bannerHtml = allowSandbox
+          ? `<div class="intent-banner">Admin Test Mode: sandbox activation charges <strong>₹0</strong> (blocked for regular users in production).</div>`
+          : `<div class="intent-banner">Paid plans are billed securely through <strong>Google Play Billing</strong> when you subscribe from our Play Store app.</div>`;
         root.innerHTML = `
-          <div class="intent-banner">Development Sandbox Mode: activating a test plan charges <strong>₹0</strong>. Production builds verify purchases via Google Play Billing.</div>
+          ${bannerHtml}
           <div class="grid grid-3">${plans.map(p => {
             const isCur = currentUser?.subscription_plan_code === p.code;
+            const actionHtml = isCur
+              ? `<span class="tag tag-dark">Active Plan</span>`
+              : p.code !== "free"
+                ? (allowSandbox
+                    ? `<button class="btn" style="width:100%;" onclick="wsActivateSandbox('${p.code}')">Activate (Admin Test)</button>`
+                    : `<span class="tag" style="display:inline-block; text-align:center; width:100%; padding:10px;">Available via Google Play</span>`)
+                : "";
             return `<div class="card" style="${p.code === 'premium_annual' ? 'border-color:var(--ink); border-width:2px;' : ''}">
               <div class="between"><h3>${esc(p.name)}</h3><strong>${p.price === 0 ? "Free" : "₹" + p.price + "/" + (p.billing_period === "annual" ? "yr" : "mo")}</strong></div>
               <p class="muted" style="margin:8px 0;">${esc(p.description)}</p>
               <ul style="padding-left:18px; font-size:13px; margin-bottom:16px;">${p.features.map(f => `<li style="margin:4px 0;">${esc(f)}</li>`).join("")}</ul>
-              ${isCur ? `<span class="tag tag-dark">Active Plan</span>` : p.code !== "free" ? `<button class="btn" style="width:100%;" onclick="wsActivateSandbox('${p.code}')">Activate (Sandbox)</button>` : ""}
+              ${actionHtml}
             </div>`;
           }).join("")}</div>`;
       } catch (e) {
@@ -2582,19 +2596,8 @@
           <div id="ws-sim-out" style="margin-top:16px;"></div>
         </div>`;
       } else if (tab === "plans") {
-        const plans = await api("/subscriptions/plans");
-        if (seq !== wsRenderSeq) return;
-        root.innerHTML = `
-          <div class="intent-banner">Development Sandbox Mode: activating a test plan charges <strong>₹0</strong>. Production builds verify purchases via Google Play Billing.</div>
-          <div class="grid grid-3">${plans.map(p => {
-            const isCur = currentUser.subscription_plan_code === p.code;
-            return `<div class="card" style="${p.code === 'premium_annual' ? 'border-color:var(--ink); border-width:2px;' : ''}">
-              <div class="between"><h3>${esc(p.name)}</h3><strong>${p.price === 0 ? "Free" : "₹" + p.price + "/" + (p.billing_period === "annual" ? "yr" : "mo")}</strong></div>
-              <p class="muted" style="margin:8px 0;">${esc(p.description)}</p>
-              <ul style="padding-left:18px; font-size:13px; margin-bottom:16px;">${p.features.map(f => `<li style="margin:4px 0;">${esc(f)}</li>`).join("")}</ul>
-              ${isCur ? `<span class="tag tag-live">Active Plan</span>` : p.code !== "free" ? `<button class="btn" style="width:100%;" onclick="wsActivateSandbox('${p.code}')">Activate (Sandbox)</button>` : ""}
-            </div>`;
-          }).join("")}</div>`;
+        showView("plans");
+        return;
       } else if (tab === "admin" && currentUser.user.role === "admin") {
         const a = await api("/admin/analytics");
         if (seq !== wsRenderSeq) return;
@@ -2628,7 +2631,7 @@
       return `<div class="card card-stone" style="text-align:center; padding:42px;">
         <h3 style="margin-bottom:8px;">🔒 ${esc(title)}</h3>
         <p class="muted" style="max-width:520px; margin:0 auto 18px;">${esc(desc)}</p>
-        <button class="btn" onclick="showView('plans')">Upgrade to Premium (Sandbox)</button>
+        <button class="btn" onclick="showView('plans')">View Subscription Plans</button>
       </div>`;
     }
 
