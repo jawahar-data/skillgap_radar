@@ -2,6 +2,14 @@
 
 Production-oriented Android & FastAPI platform helping students and job seekers uncover missing career skills, discover jobs from authorised sources, follow prerequisite-ordered learning roadmaps, validate skills through assessments, and track progress toward their target role.
 
+## Live Links
+
+- **Web App**: https://skillgap-radar-api.onrender.com/
+- **API Docs (Swagger)**: https://skillgap-radar-api.onrender.com/docs
+- **Health Check**: https://skillgap-radar-api.onrender.com/health
+- **Privacy Policy & Account Deletion**: https://skillgap-radar-api.onrender.com/privacy
+- **Sitemap**: https://skillgap-radar-api.onrender.com/sitemap.xml
+
 ## Repository Structure
 
 ```text
@@ -38,12 +46,11 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 python -m pytest -p no:cacheprovider backend/tests -v
 ```
 
-### Seeded Development Accounts (Non-Production Only)
+### Accounts & Authentication
 
-When `APP_ENV=development` and `SEED_DEV_ACCOUNTS=true` (configured via `.env.example`):
-- **Free**: `free.demo@skillgapradar.dev` / `ChangeMe_Free123!`
-- **Premium**: `premium.demo@skillgapradar.dev` / `ChangeMe_Prem123!`
-- **Admin**: `admin.demo@skillgapradar.dev` / `ChangeMe_Admin123!`
+- Production runs with `SEED_DEV_ACCOUNTS=false` (no default demo accounts).
+- New users verify their email via **Firebase Authentication** (or configure `SMTP_*` / HTTPS email providers as fallback).
+- An optional single owner/admin account is provisioned via environment variables (`OWNER_EMAIL`, `OWNER_NAME`, `OWNER_PASSWORD`).
 
 ## Android App
 
