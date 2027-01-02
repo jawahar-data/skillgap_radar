@@ -2028,7 +2028,7 @@
           vStrip.classList.add("hidden");
         }
         document.getElementById("last-synced-label").textContent = data.last_synced_at
-          ? `Updated ${new Date(data.last_synced_at).toLocaleString()} (${data.sources.map(s => `${s.name}: ${s.count}`).join(", ")})`
+          ? `Updated ${new Date(data.last_synced_at).toLocaleString()} (${data.sources.map(s => `${s.name}: ${s.count}`).join(", ")})${data.syncing_in_background ? " · refreshing feeds in background…" : ""}`
           : "No live sync recorded yet — click Refresh Live Data.";
         liveTopRoles = data.top_roles || [];
         liveVerifiedCompanies = data.verified_companies || [];

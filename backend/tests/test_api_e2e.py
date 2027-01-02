@@ -637,3 +637,129 @@ def test_firebase_auth_verification_and_owner_preservation(client: TestClient, m
     assert ok_owner.json()["user"]["role"] == "admin"
     assert ok_owner.json()["user"]["is_premium"] is True
     get_settings.cache_clear()
+
+
+def test_public_stale_while_revalidate_and_batched_skills(client: TestClient, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    import threading
+    import time
+
+    from sqlalchemy import select
+
+    from app.api.v1 import public as public_mod
+    from app.models.job import JobListing, JobSkill
+    from app.models.skill import Skill
+    from app.models.system import ApiSyncLog
+
+    # Seed two live jobs (one verified older, one non-verified newer) and a stale sync log (> 30 min)
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        py_skill = db.scalar(select(Skill).where(Skill.slug == "python"))
+        sql_skill = db.scalar(select(Skill).where(Skill.slug == "sql"))
+        assert py_skill and sql_skill
+
+        stale_log = ApiSyncLog(
+            provider="test_stale",
+            status="success",
+            started_at=now - timedelta(minutes=90),
+            finished_at=now - timedelta(minutes=90),
+        )
+        j_verified = JobListing(
+            source_platform="greenhouse_verified",
+            is_simulated=False,
+            dedupe_hash="test_swr_verified_hash_001",
+            title="Senior Data Engineer",
+            company="TestVerifiedCo",
+            description="Python SQL pipelines",
+            location="Remote",
+            is_remote=True,
+            employment_type="full_time",
+            experience_level="senior",
+            application_url="https://example.com/v1",
+            posted_at=now - timedelta(days=5),
+            fetched_at=now - timedelta(minutes=90),
+            is_active=True,
+        )
+        j_other = JobListing(
+            source_platform="remotive",
+            is_simulated=False,
+            dedupe_hash="test_swr_other_hash_002",
+            title="Data Analyst",
+            company="TestOtherCo",
+            description="SQL dashboards",
+            location="Remote",
+            is_remote=True,
+            employment_type="full_time",
+            experience_level="mid",
+            application_url="https://example.com/o1",
+            posted_at=now - timedelta(hours=2),
+            fetched_at=now - timedelta(minutes=90),
+            is_active=True,
+        )
+        db.add_all([stale_log, j_verified, j_other])
+        db.flush()
+        db.add_all([
+            JobSkill(job_id=j_verified.id, skill_id=py_skill.id, is_required=True),
+            JobSkill(job_id=j_verified.id, skill_id=sql_skill.id, is_required=True),
+            JobSkill(job_id=j_other.id, skill_id=sql_skill.id, is_required=True),
+        ])
+        db.commit()
+        created_ids = (j_verified.id, j_other.id)
+        log_id = stale_log.id
+
+    public_mod._invalidate_public_cache()
+    sync_started = threading.Event()
+    release_sync = threading.Event()
+    sync_calls: list[str] = []
+
+    def _slow_sync(_db, query="", limit=25):
+        sync_calls.append(query)
+        sync_started.set()
+        release_sync.wait(timeout=5.0)
+        return [{"provider": "mock", "status": "success", "inserted": 0, "deduped": 0}]
+
+    monkeypatch.setattr(public_mod, "sync_all_job_providers", _slow_sync)
+    monkeypatch.setattr(public_mod, "_last_live_sync_time", lambda _db: now - timedelta(minutes=90))
+
+    try:
+        # Both endpoints must return IMMEDIATELY even though _slow_sync blocks for up to 5s!
+        t0 = time.monotonic()
+        ov = client.get("/api/v1/public/overview")
+        jb = client.get("/api/v1/public/jobs")
+        elapsed = time.monotonic() - t0
+
+        assert ov.status_code == 200
+        assert jb.status_code == 200
+        assert elapsed < 2.0, f"Public endpoints blocked on stale sync ({elapsed:.2f}s)"
+
+        ov_body = ov.json()
+        jb_body = jb.json()
+        assert ov_body["live_jobs_count"] >= 2
+        assert ov_body["syncing_in_background"] is True
+        assert jb_body["syncing_in_background"] is True
+
+        # Only ONE background sync should have started across both concurrent calls
+        assert sync_started.wait(timeout=1.0)
+        assert len(sync_calls) == 1
+
+        # Verified employer sorts first and batched skills_preview is populated accurately
+        by_company = {item["company"]: item for item in jb_body["items"]}
+        assert jb_body["items"][0]["is_verified_employer"] is True
+        assert by_company["TestVerifiedCo"]["skills_preview"] == ["Python", "SQL"]
+        assert by_company["TestOtherCo"]["skills_preview"] == ["SQL"]
+    finally:
+        release_sync.set()
+        # Wait briefly for daemon thread cleanup before deleting rows
+        deadline = time.monotonic() + 3.0
+        while public_mod._is_sync_in_progress() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        with SessionLocal() as db:
+            for jid in created_ids:
+                row = db.get(JobListing, jid)
+                if row:
+                    db.delete(row)
+            log_row = db.get(ApiSyncLog, log_id)
+            if log_row:
+                db.delete(log_row)
+            db.commit()
+        public_mod._invalidate_public_cache()
