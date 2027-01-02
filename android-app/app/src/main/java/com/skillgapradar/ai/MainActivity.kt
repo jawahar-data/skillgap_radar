@@ -168,6 +168,7 @@ private fun SkillGapNavRoot(vm: SkillGapViewModel, state: AppUiState) {
                 )
             }
             composable("otp_auth") {
+                LaunchedEffect(Unit) { vm.ensureFirebaseConfigLoaded() }
                 OtpAuthScreen(
                     state = state,
                     onFirebaseSignup = { name, email, pw ->

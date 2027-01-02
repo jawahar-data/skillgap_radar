@@ -112,6 +112,12 @@ class SkillGapViewModel @Inject constructor(
         repo.getPlans().onSuccess { list -> _state.update { it.copy(plans = list) } }
     }
 
+    fun ensureFirebaseConfigLoaded() = viewModelScope.launch {
+        if (!_state.value.firebaseConfig.enabled) {
+            repo.getFirebaseConfig().onSuccess { cfg -> _state.update { it.copy(firebaseConfig = cfg) } }
+        }
+    }
+
     fun saveOnboardingAndProceed(prefs: SavedOnboardingPrefs, onDone: () -> Unit) = viewModelScope.launch {
         val updated = prefs.copy(done = true)
         repo.saveOnboardingPrefs(updated)
