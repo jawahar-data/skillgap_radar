@@ -31,6 +31,7 @@ from app.models.subscription import Subscription, SubscriptionPlan
 from app.models.system import AuditLog, NotificationPreference
 from app.models.user import AuthTokenRecord, User, UserProfile
 from app.schemas.auth import (
+    FirebaseAuthRequest,
     ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
@@ -384,6 +385,136 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     db.add(AuditLog(actor_user_id=user.id, action="auth.login", resource_type="user", resource_id=str(user.id)))
     db.commit()
+
+    return TokenResponse(
+        access_token=create_access_token(str(user.id), user.token_version, user.role),
+        refresh_token=create_refresh_token(str(user.id), user.token_version, user.role),
+        expires_in_minutes=settings.access_token_expire_minutes,
+        user=_user_summary(db, user),
+    )
+
+
+def _verify_firebase_id_token(id_token: str) -> dict:
+    """Verify a Firebase ID token directly with Google Identity Toolkit (HTTPS).
+    Rejects invalid, expired, or forged tokens — never trusts client-supplied email/uid.
+    """
+    settings = get_settings()
+    if not settings.firebase_configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firebase Auth is not configured on the server yet.",
+        )
+    try:
+        resp = httpx.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={settings.firebase_web_api_key.strip()}",
+            json={"idToken": id_token},
+            timeout=12.0,
+        )
+    except Exception as exc:
+        logger.error("Firebase lookup request failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not verify your login with Firebase right now. Please try again.",
+        )
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired Firebase authentication token.",
+        )
+    users = resp.json().get("users") or []
+    if not users:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Firebase account not found.",
+        )
+    return users[0]
+
+
+@router.get("/firebase-config")
+def get_firebase_client_config():
+    """Public Firebase client configuration served from environment variables."""
+    settings = get_settings()
+    if not settings.firebase_configured:
+        return {"enabled": False}
+    return {
+        "enabled": True,
+        "apiKey": settings.firebase_web_api_key.strip(),
+        "authDomain": (settings.firebase_auth_domain.strip() or f"{settings.firebase_project_id.strip()}.firebaseapp.com"),
+        "projectId": settings.firebase_project_id.strip(),
+    }
+
+
+@router.post("/firebase", response_model=TokenResponse)
+def login_with_firebase(payload: FirebaseAuthRequest, db: Session = Depends(get_db)):
+    """Exchange a Google-verified Firebase ID token (Google Sign-In or verified Email/Password)
+    for SkillGap Radar JWT tokens. Creates a verified Free account on first login.
+    """
+    settings = get_settings()
+    fb_user = _verify_firebase_id_token(payload.id_token)
+    email = str(fb_user.get("email") or "").lower().strip()
+    fb_uid = str(fb_user.get("localId") or "").strip()
+    email_verified = bool(fb_user.get("emailVerified"))
+
+    if not email or not fb_uid:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Firebase account must include an email address.",
+        )
+    if not email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email address using the link sent to your inbox, then sign in again.",
+        )
+
+    user = db.scalar(select(User).where(func.lower(User.email) == email))
+    if user:
+        if not user.is_active:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account is disabled.")
+        if not user.google_sub:
+            user.google_sub = f"fb:{fb_uid}"
+        if not user.is_verified:
+            user.is_verified = True
+        db.add(AuditLog(actor_user_id=user.id, action="auth.firebase_login", resource_type="user", resource_id=str(user.id)))
+    else:
+        raw_name = (payload.full_name or fb_user.get("displayName") or email.split("@")[0]).strip()
+        full_name = raw_name[:140] or "Learner"
+        # Ensure unique full_name if another user already picked the exact display name
+        if db.scalar(select(User).where(func.lower(User.full_name) == full_name.lower())):
+            suffix = secrets.token_hex(2)
+            full_name = f"{full_name[:134]}_{suffix}"
+
+        user = User(
+            email=email,
+            # Random unguessable hash — Firebase-only users authenticate via Google/Firebase token
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            full_name=full_name,
+            country="India",
+            preferred_language="English",
+            role="user",
+            is_verified=True,
+            is_active=True,
+            google_sub=f"fb:{fb_uid}",
+        )
+        db.add(user)
+        db.flush()
+        db.add(UserProfile(user_id=user.id))
+        db.add(NotificationPreference(user_id=user.id))
+
+        free_plan = db.scalar(select(SubscriptionPlan).where(SubscriptionPlan.code == "free"))
+        if free_plan:
+            db.add(
+                Subscription(
+                    user_id=user.id,
+                    plan_id=free_plan.id,
+                    status="active",
+                    provider="system",
+                    auto_renew=False,
+                )
+            )
+        db.add(AuditLog(actor_user_id=user.id, action="auth.firebase_register", resource_type="user", resource_id=str(user.id)))
+
+    db.commit()
+    db.refresh(user)
 
     return TokenResponse(
         access_token=create_access_token(str(user.id), user.token_version, user.role),

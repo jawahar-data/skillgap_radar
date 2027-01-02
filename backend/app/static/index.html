@@ -814,6 +814,10 @@
         <form id="direct-login-form" onsubmit="event.preventDefault(); doDirectLogin();">
           <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Sign In</h3>
           <p class="muted" style="margin-bottom:14px;">Already registered? Enter your username or email and password directly.</p>
+          <button type="button" id="btn-google-signin" class="btn btn-outline hidden" style="width:100%; margin-bottom:14px;" onclick="doGoogleSignIn()">
+            <span style="font-weight:900;">G</span>&nbsp;&nbsp;Continue with Google
+          </button>
+          <div id="fb-divider" class="muted hidden" style="text-align:center; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:10px;">— or sign in with password —</div>
           <label class="field">Username or Email</label>
           <input class="ctrl" id="direct-id" type="text" required autocomplete="username" placeholder="Your username or email" />
           <label class="field">Password</label>
@@ -821,8 +825,30 @@
           <button type="submit" class="btn" style="width:100%; margin-top:20px;">Sign In →</button>
           <div class="between" style="margin-top:14px; gap:8px;">
             <button type="button" class="btn btn-ghost btn-sm" onclick="openOnboarding()">New user? Preferences &amp; Verify</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="openAuthView('otp')">Verify via Email OTP</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openAuthView('otp')">Verify Email</button>
           </div>
+        </form>
+
+        <!-- Firebase Real-Time Email Verification & Google Sign-In (shown automatically when Firebase is enabled) -->
+        <form id="firebase-verify-form" class="hidden" onsubmit="event.preventDefault(); doFirebaseEmailSignup();">
+          <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Verify Your Email</h3>
+          <p class="muted" style="margin-bottom:14px;">Continue with Google instantly, or verify any email address with a real link sent directly by Google Firebase.</p>
+          <button type="button" class="btn btn-outline" style="width:100%; margin-bottom:14px;" onclick="doGoogleSignIn()">
+            <span style="font-weight:900;">G</span>&nbsp;&nbsp;Continue with Google (Instant)
+          </button>
+          <div class="muted" style="text-align:center; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:10px;">— or verify with email link —</div>
+          <label class="field">Full Name / Username</label>
+          <input class="ctrl" id="fb-name" type="text" required placeholder="Your full name" />
+          <label class="field">Email Address</label>
+          <input class="ctrl" id="fb-email" type="email" required placeholder="you@example.com" />
+          <label class="field">Create Password (min 8 characters)</label>
+          <input class="ctrl" id="fb-pass" type="password" required minlength="8" placeholder="At least 8 characters" />
+          <button type="submit" class="btn" style="width:100%; margin-top:18px;" id="btn-fb-signup">Create Account &amp; Send Verification Link →</button>
+          <div id="fb-wait-box" class="hidden" style="margin-top:14px;">
+            <div class="intent-banner" id="fb-wait-msg">Verification link sent! Open your inbox (check Spam too), click the link, then tap below.</div>
+            <button type="button" class="btn" style="width:100%;" onclick="confirmFirebaseEmailVerified()">I've Verified My Email — Continue →</button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:10px;" onclick="openAuthView('direct')">Already registered? Sign in directly →</button>
         </form>
 
         <!-- Step 1: Enter Email & Request OTP (used after completing Preferences) -->
@@ -1397,6 +1423,7 @@
       clearAuthError();
       document.getElementById("auth-step-tag").textContent = "Sign In";
       document.getElementById("direct-login-form").classList.remove("hidden");
+      document.getElementById("firebase-verify-form")?.classList.add("hidden");
       document.getElementById("otp-request-form").classList.add("hidden");
       document.getElementById("otp-verify-form").classList.add("hidden");
       document.getElementById("login-form").classList.add("hidden");
@@ -1408,10 +1435,131 @@
       clearAuthError();
       document.getElementById("auth-step-tag").textContent = "Step 1: Verify Email";
       document.getElementById("direct-login-form").classList.add("hidden");
-      document.getElementById("otp-request-form").classList.remove("hidden");
+      if (fbReady) {
+        document.getElementById("firebase-verify-form")?.classList.remove("hidden");
+        document.getElementById("otp-request-form").classList.add("hidden");
+      } else {
+        document.getElementById("firebase-verify-form")?.classList.add("hidden");
+        document.getElementById("otp-request-form").classList.remove("hidden");
+      }
       document.getElementById("otp-verify-form").classList.add("hidden");
       document.getElementById("login-form").classList.add("hidden");
       document.getElementById("register-form").classList.add("hidden");
+    }
+
+    // ---- Firebase Auth Client (₹0 Google Sign-In + Real Email Verification for ALL users!) ----
+    let fbReady = false;
+    let fbAuth = null;
+
+    function _loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function initFirebaseAuth() {
+      try {
+        const cfg = await api("/auth/firebase-config");
+        if (!cfg?.enabled) return;
+        await _loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+        await _loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js");
+        if (!window.firebase.apps.length) {
+          window.firebase.initializeApp({
+            apiKey: cfg.apiKey,
+            authDomain: cfg.authDomain,
+            projectId: cfg.projectId,
+          });
+        }
+        fbAuth = window.firebase.auth();
+        fbReady = true;
+        document.getElementById("btn-google-signin")?.classList.remove("hidden");
+        document.getElementById("fb-divider")?.classList.remove("hidden");
+      } catch (_e) {
+        fbReady = false;
+      }
+    }
+
+    async function _exchangeFirebaseToken(idToken, fullName = "") {
+      const res = await api("/auth/firebase", {
+        method: "POST",
+        body: JSON.stringify({ id_token: idToken, full_name: fullName || null }),
+      });
+      token = res.access_token;
+      localStorage.setItem("sg_token", token);
+      await afterSignedIn();
+    }
+
+    async function doGoogleSignIn() {
+      clearAuthError();
+      if (!fbAuth) return setAuthError("Google Sign-In is still initializing — try again in a second.");
+      try {
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        const cred = await fbAuth.signInWithPopup(provider);
+        const idToken = await cred.user.getIdToken(true);
+        await _exchangeFirebaseToken(idToken, cred.user.displayName || "");
+      } catch (e) {
+        setAuthError(e.message || "Google sign-in cancelled or failed.");
+        toast(e.message || "Google sign-in failed.", true);
+      }
+    }
+
+    async function doFirebaseEmailSignup() {
+      clearAuthError();
+      if (!fbAuth) return setAuthError("Email verification service is still loading.");
+      const name = document.getElementById("fb-name").value.trim();
+      const email = document.getElementById("fb-email").value.trim();
+      const pass = document.getElementById("fb-pass").value;
+      const btn = document.getElementById("btn-fb-signup");
+      btn.disabled = true;
+      try {
+        let cred;
+        try {
+          cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+          await cred.user.updateProfile({ displayName: name });
+        } catch (err) {
+          if (err.code === "auth/email-already-in-use") {
+            cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+            if (cred.user.emailVerified) {
+              const idToken = await cred.user.getIdToken(true);
+              return await _exchangeFirebaseToken(idToken, name);
+            }
+          } else {
+            throw err;
+          }
+        }
+        await cred.user.sendEmailVerification();
+        document.getElementById("fb-wait-box").classList.remove("hidden");
+        toast(`Verification email sent to ${email}!`);
+      } catch (e) {
+        setAuthError(e.message || "Could not send verification email.");
+        toast(e.message || "Verification failed.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function confirmFirebaseEmailVerified() {
+      clearAuthError();
+      try {
+        const user = fbAuth?.currentUser;
+        if (!user) return setAuthError("Please submit your email and password above first.");
+        await user.reload();
+        if (!user.emailVerified) {
+          setAuthError("Email is not verified yet. Open your inbox (check Spam too), click the verification link, then tap again.");
+          return;
+        }
+        const idToken = await user.getIdToken(true);
+        const name = document.getElementById("fb-name").value.trim();
+        await _exchangeFirebaseToken(idToken, name);
+      } catch (e) {
+        setAuthError(e.message || "Could not verify email.");
+        toast(e.message || "Verification failed.", true);
+      }
     }
 
     async function doDirectLogin() {
@@ -2600,8 +2748,9 @@
     }
     function closeModal() { document.getElementById("modal-bg").classList.add("hidden"); }
 
-    // ---- Init (Strict Flow: Onboarding -> Email OTP Login -> Roles & Jobs!) ----
+    // ---- Init (Strict Flow: Onboarding -> Auth -> Roles & Jobs!) ----
     (async function init() {
+      initFirebaseAuth();
       if (token) {
         currentUser = await api("/users/me").catch(() => null);
         if (!currentUser) { token = ""; localStorage.removeItem("sg_token"); }

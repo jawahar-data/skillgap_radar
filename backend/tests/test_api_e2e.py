@@ -568,3 +568,57 @@ def test_duplicate_email_username_and_login_errors(client: TestClient):
     )
     assert username_login.status_code == 200
     assert username_login.json()["user"]["email"] == TEST_USER_EMAIL
+
+
+def test_firebase_auth_verification_and_owner_preservation(client: TestClient, monkeypatch):
+    from app.api.v1 import auth as auth_mod
+
+    # 1. Unconfigured returns 503
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", "")
+    monkeypatch.setenv("FIREBASE_WEB_API_KEY", "")
+    get_settings.cache_clear()
+    assert client.get("/api/v1/auth/firebase-config").json()["enabled"] is False
+    assert client.post("/api/v1/auth/firebase", json={"id_token": "x" * 30}).status_code == 503
+
+    # 2. Unverified Firebase email rejected with 403
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", "demo-proj")
+    monkeypatch.setenv("FIREBASE_WEB_API_KEY", "fake-web-key")
+    get_settings.cache_clear()
+    assert client.get("/api/v1/auth/firebase-config").json()["enabled"] is True
+
+    monkeypatch.setattr(
+        auth_mod,
+        "_verify_firebase_id_token",
+        lambda _tok: {"localId": "fb_u1", "email": "fb.unverified@skillgapradar.dev", "emailVerified": False},
+    )
+    unver = client.post("/api/v1/auth/firebase", json={"id_token": "y" * 30})
+    assert unver.status_code == 403
+
+    # 3. Verified brand-new Firebase user creates a verified Free account
+    monkeypatch.setattr(
+        auth_mod,
+        "_verify_firebase_id_token",
+        lambda _tok: {
+            "localId": "fb_u2",
+            "email": "fb.verified@skillgapradar.dev",
+            "emailVerified": True,
+            "displayName": "Firebase Learner",
+        },
+    )
+    ok_new = client.post("/api/v1/auth/firebase", json={"id_token": "z" * 30})
+    assert ok_new.status_code == 200
+    assert ok_new.json()["user"]["is_verified"] is True
+    assert ok_new.json()["user"]["is_premium"] is False
+    client.delete("/api/v1/users/me", headers={"Authorization": f"Bearer {ok_new.json()['access_token']}"})
+
+    # 4. Verified Firebase login for existing Owner preserves admin + ₹999/yr premium_annual
+    monkeypatch.setattr(
+        auth_mod,
+        "_verify_firebase_id_token",
+        lambda _tok: {"localId": "fb_owner", "email": TEST_OWNER_EMAIL, "emailVerified": True},
+    )
+    ok_owner = client.post("/api/v1/auth/firebase", json={"id_token": "w" * 30})
+    assert ok_owner.status_code == 200
+    assert ok_owner.json()["user"]["role"] == "admin"
+    assert ok_owner.json()["user"]["is_premium"] is True
+    get_settings.cache_clear()

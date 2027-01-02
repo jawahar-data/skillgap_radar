@@ -35,6 +35,13 @@ services:
         value: "true"
       - key: ENABLE_ARBEITNOW_SYNC
         value: "true"
+      # Firebase Auth (₹0 email verification + Google Sign-In for all users — no domain or SMTP needed!)
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_WEB_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
       # Email OTP delivery — Render free tier blocks SMTP ports 25/465/587.
       # Recommended: Mailjet (free 200/day to ANY user) or Brevo (free 300/day).
       - key: MAILJET_API_KEY

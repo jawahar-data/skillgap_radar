@@ -170,6 +170,16 @@ private fun SkillGapNavRoot(vm: SkillGapViewModel, state: AppUiState) {
             composable("otp_auth") {
                 OtpAuthScreen(
                     state = state,
+                    onFirebaseSignup = { name, email, pw ->
+                        vm.firebaseStartSignup(name, email, pw) {
+                            navController.navigate("jobs") { popUpTo(0) { inclusive = true } }
+                        }
+                    },
+                    onFirebaseConfirm = {
+                        vm.firebaseConfirmVerified {
+                            navController.navigate("jobs") { popUpTo(0) { inclusive = true } }
+                        }
+                    },
                     onRequestOtp = { vm.requestOtp(it) },
                     onVerifyOtp = { vm.verifyOtp(it) },
                     onCompleteExistingLogin = { pw ->

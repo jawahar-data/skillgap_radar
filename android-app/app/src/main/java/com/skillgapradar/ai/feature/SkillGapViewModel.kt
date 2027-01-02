@@ -31,6 +31,12 @@ data class AppUiState(
     val otpEmail: String = "",
     val otpVerifiedToken: String? = null,
     val otpEmailExists: Boolean = false,
+    // Firebase Auth (₹0 real-time email verification for ALL users — zero SMTP/domain needed)
+    val firebaseConfig: FirebaseConfigDto = FirebaseConfigDto(),
+    val fbPendingToken: String? = null,
+    val fbPendingName: String = "",
+    val fbPendingEmail: String = "",
+    val fbEmailSent: Boolean = false,
     // Authenticated User
     val me: UserMeResponse? = null,
     val careers: List<CareerRoleDto> = emptyList(),
@@ -100,6 +106,7 @@ class SkillGapViewModel @Inject constructor(
     fun toggleDarkMode() = viewModelScope.launch { sessionStore.setDarkMode(!_state.value.darkMode) }
 
     fun loadCatalogues() = viewModelScope.launch {
+        repo.getFirebaseConfig().onSuccess { cfg -> _state.update { it.copy(firebaseConfig = cfg) } }
         repo.getCareers().onSuccess { list -> _state.update { it.copy(careers = list) } }
         repo.getSkills().onSuccess { list -> _state.update { it.copy(allSkills = list) } }
         repo.getPlans().onSuccess { list -> _state.update { it.copy(plans = list) } }
@@ -140,9 +147,89 @@ class SkillGapViewModel @Inject constructor(
             }
     }
 
+    // ---- Firebase Auth (real-time Google-delivered verification link for ANY user!) ----
+    fun firebaseStartSignup(fullName: String, email: String, password: String, onVerifiedImmediately: () -> Unit) =
+        viewModelScope.launch {
+            val apiKey = _state.value.firebaseConfig.apiKey
+            if (apiKey.isBlank()) {
+                _state.update { it.copy(authError = "Firebase Auth is not configured on the server yet.") }
+                return@launch
+            }
+            _state.update { it.copy(isLoading = true, authError = null, fbPendingName = fullName.trim(), fbPendingEmail = email.trim()) }
+            repo.firebaseStartVerification(apiKey, email, password)
+                .onSuccess { session ->
+                    if (session.emailVerified) {
+                        repo.exchangeFirebaseToken(session.idToken, fullName)
+                            .onSuccess { me ->
+                                val donePrefs = _state.value.onboardingPrefs.copy(done = true)
+                                repo.saveOnboardingPrefs(donePrefs)
+                                _state.update { it.copy(isLoading = false, isAuthenticated = true, onboardingPrefs = donePrefs, me = me, authError = null) }
+                                refreshSignedInData()
+                                onVerifiedImmediately()
+                            }
+                            .onFailure { e -> _state.update { it.copy(isLoading = false, authError = e.message) } }
+                    } else {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                fbPendingToken = session.idToken,
+                                fbEmailSent = true,
+                                infoMessage = "Verification link sent to ${email.trim()}! Check your inbox (and Spam)."
+                            )
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(isLoading = false, authError = e.message ?: "Could not send verification email.") }
+                }
+        }
+
+    fun firebaseConfirmVerified(onSuccess: () -> Unit) = viewModelScope.launch {
+        val st = _state.value
+        val apiKey = st.firebaseConfig.apiKey
+        val idToken = st.fbPendingToken
+        if (apiKey.isBlank() || idToken.isNullOrBlank()) {
+            _state.update { it.copy(authError = "Please enter your email and password above first.") }
+            return@launch
+        }
+        _state.update { it.copy(isLoading = true, authError = null) }
+        repo.firebaseCheckVerified(apiKey, idToken)
+            .onSuccess { verified ->
+                if (!verified) {
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            authError = "Email is not verified yet. Open your inbox (check Spam too), click the verification link, then tap again."
+                        )
+                    }
+                } else {
+                    repo.exchangeFirebaseToken(idToken, st.fbPendingName)
+                        .onSuccess { me ->
+                            val donePrefs = _state.value.onboardingPrefs.copy(done = true)
+                            repo.saveOnboardingPrefs(donePrefs)
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isAuthenticated = true,
+                                    onboardingPrefs = donePrefs,
+                                    me = me,
+                                    fbEmailSent = false,
+                                    fbPendingToken = null,
+                                    authError = null
+                                )
+                            }
+                            refreshSignedInData()
+                            onSuccess()
+                        }
+                        .onFailure { e -> _state.update { it.copy(isLoading = false, authError = e.message) } }
+                }
+            }
+            .onFailure { e -> _state.update { it.copy(isLoading = false, authError = e.message) } }
+    }
+
     // ---- Post-Preferences OTP Flow ----
     fun resetOtpFlow() = _state.update {
-        it.copy(otpStep = OtpAuthStep.REQUEST_EMAIL, otpVerifiedToken = null, authError = null)
+        it.copy(otpStep = OtpAuthStep.REQUEST_EMAIL, otpVerifiedToken = null, fbEmailSent = false, fbPendingToken = null, authError = null)
     }
 
     fun requestOtp(email: String) = viewModelScope.launch {

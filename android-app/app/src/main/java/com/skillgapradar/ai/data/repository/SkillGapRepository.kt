@@ -1,5 +1,6 @@
 package com.skillgapradar.ai.data.repository
 
+import com.skillgapradar.ai.core.network.FirebaseAuthRestClient
 import com.skillgapradar.ai.core.network.SkillGapApi
 import com.skillgapradar.ai.core.storage.CachedJobEntity
 import com.skillgapradar.ai.core.storage.SavedOnboardingPrefs
@@ -43,6 +44,7 @@ private suspend fun <T> safeApiCall(block: suspend () -> T): Result<T> =
 @Singleton
 class SkillGapRepository @Inject constructor(
     private val api: SkillGapApi,
+    private val firebaseClient: FirebaseAuthRestClient,
     private val sessionStore: SessionStore,
     private val db: SkillGapDatabase
 ) {
@@ -50,6 +52,22 @@ class SkillGapRepository @Inject constructor(
     suspend fun login(identifier: String, password: String, otpToken: String? = null): Result<UserMeResponse> =
         safeApiCall {
             val tokens = api.login(LoginRequest(identifier.trim(), password, otpToken))
+            sessionStore.saveTokens(tokens.accessToken, tokens.refreshToken, tokens.user.email)
+            syncPrefsToBackend()
+            api.getMe()
+        }
+
+    suspend fun getFirebaseConfig(): Result<FirebaseConfigDto> = safeApiCall { api.getFirebaseConfig() }
+
+    suspend fun firebaseStartVerification(apiKey: String, email: String, password: String) =
+        safeApiCall { firebaseClient.signUpAndSendVerification(apiKey, email.trim(), password) }
+
+    suspend fun firebaseCheckVerified(apiKey: String, idToken: String): Result<Boolean> =
+        safeApiCall { firebaseClient.checkEmailVerified(apiKey, idToken) }
+
+    suspend fun exchangeFirebaseToken(idToken: String, fullName: String? = null): Result<UserMeResponse> =
+        safeApiCall {
+            val tokens = api.loginWithFirebase(FirebaseAuthRequest(idToken, fullName?.ifBlank { null }))
             sessionStore.saveTokens(tokens.accessToken, tokens.refreshToken, tokens.user.email)
             syncPrefsToBackend()
             api.getMe()

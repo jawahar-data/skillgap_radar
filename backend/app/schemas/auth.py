@@ -46,6 +46,11 @@ class RequestOtpResponse(BaseModel):
     expires_in_minutes: int = 10
 
 
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(min_length=20)
+    full_name: Optional[str] = Field(default=None, max_length=150)
+
+
 class VerifyOtpResponse(BaseModel):
     message: str
     email: EmailStr

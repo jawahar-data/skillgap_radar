@@ -413,6 +413,8 @@ fun DirectLoginScreen(
 @Composable
 fun OtpAuthScreen(
     state: AppUiState,
+    onFirebaseSignup: (String, String, String) -> Unit,
+    onFirebaseConfirm: () -> Unit,
     onRequestOtp: (String) -> Unit,
     onVerifyOtp: (String) -> Unit,
     onCompleteExistingLogin: (String) -> Unit,
@@ -472,7 +474,66 @@ fun OtpAuthScreen(
             }
 
             EditorialCard {
-                when (state.otpStep) {
+                if (state.firebaseConfig.enabled) {
+                    Text("Verify Your Email", style = MaterialTheme.typography.headlineMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Enter your details below — Google Firebase sends a real verification link directly to any email address.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = fullName,
+                        onValueChange = { fullName = it },
+                        label = { Text("Username / Full Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text("Email Address") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password (min 8 characters)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    EditorialPrimaryButton(
+                        text = if (state.isLoading) "Sending…" else "Send Verification Link →",
+                        enabled = !state.isLoading && fullName.length >= 2 && email.contains("@") && password.length >= 8,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onFirebaseSignup(fullName, email, password) }
+                    )
+                    if (state.fbEmailSent) {
+                        Spacer(Modifier.height(14.dp))
+                        InlineAlertBox(
+                            "Verification link sent to ${state.fbPendingEmail}! Open your inbox (check Spam too), click the link, then tap below.",
+                            isError = false
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        EditorialPrimaryButton(
+                            text = if (state.isLoading) "Checking…" else "I've Verified — Continue →",
+                            enabled = !state.isLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onFirebaseConfirm
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onSwitchToDirectLogin, modifier = Modifier.fillMaxWidth()) {
+                        Text("Already registered? Sign in directly →")
+                    }
+                } else when (state.otpStep) {
                     OtpAuthStep.REQUEST_EMAIL -> {
                         Text("Verify Your Email", style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.height(4.dp))

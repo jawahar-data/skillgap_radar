@@ -74,6 +74,18 @@ data class RequestOtpResponse(
 
 data class VerifyOtpRequest(val email: String, val otp: String)
 
+data class FirebaseConfigDto(
+    val enabled: Boolean = false,
+    val apiKey: String = "",
+    val authDomain: String = "",
+    val projectId: String = ""
+)
+
+data class FirebaseAuthRequest(
+    @SerializedName("id_token") val idToken: String,
+    @SerializedName("full_name") val fullName: String? = null
+)
+
 data class VerifyOtpResponse(
     val message: String,
     val email: String,

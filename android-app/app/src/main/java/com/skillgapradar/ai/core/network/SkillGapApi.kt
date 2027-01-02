@@ -26,6 +26,12 @@ interface SkillGapApi {
     @POST("auth/verify-otp")
     suspend fun verifyOtp(@Body body: VerifyOtpRequest): VerifyOtpResponse
 
+    @GET("auth/firebase-config")
+    suspend fun getFirebaseConfig(): FirebaseConfigDto
+
+    @POST("auth/firebase")
+    suspend fun loginWithFirebase(@Body body: FirebaseAuthRequest): TokenResponse
+
     @POST("auth/register")
     suspend fun register(@Body body: RegisterRequest): TokenResponse
 

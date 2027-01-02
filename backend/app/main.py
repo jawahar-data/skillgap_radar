@@ -130,6 +130,7 @@ def create_app() -> FastAPI:
                 "adzuna_configured": settings.adzuna_configured,
                 "youtube_configured": settings.youtube_configured,
                 "google_oauth_configured": settings.google_oauth_configured,
+                "firebase_configured": settings.firebase_configured,
                 "fcm_configured": settings.fcm_configured,
                 "smtp_configured": settings.smtp_configured,
                 "mailjet_configured": settings.mailjet_configured,

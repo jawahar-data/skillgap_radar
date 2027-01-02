@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     premium_monthly_price_inr: int = 149
     premium_annual_price_inr: int = 999
 
+    # Firebase Auth (₹0 email verification + Google Sign-In for all users — no SMTP/domain needed!)
+    firebase_project_id: str = ""
+    firebase_web_api_key: str = ""
+    firebase_auth_domain: str = ""
+
     # Optional Google OAuth / FCM / Email Delivery (HTTPS APIs recommended on Render Free Tier)
     google_oauth_client_id: str = ""
     fcm_credentials_path: str = ""
@@ -122,6 +127,10 @@ class Settings(BaseSettings):
     @property
     def smtp_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password)
+
+    @property
+    def firebase_configured(self) -> bool:
+        return bool(self.firebase_web_api_key and self.firebase_project_id)
 
     @property
     def mailjet_configured(self) -> bool:
