@@ -770,6 +770,7 @@ def test_bing_verification_and_seo_endpoints(client: TestClient):
     assert home.status_code == 200
     head_html = home.text.split("</head>")[0]
     assert 'name="msvalidate.01" content="C63BAF5EF61145E9823479454438B680"' in head_html
+    assert 'name="google-site-verification" content="80pterDquSA8BiWASmcnW4MDuPjui2oyLEfOcqbPqGo"' in head_html
     assert 'rel="canonical"' in head_html
 
     robots = client.get("/robots.txt")
