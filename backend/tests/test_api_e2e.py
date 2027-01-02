@@ -763,3 +763,20 @@ def test_public_stale_while_revalidate_and_batched_skills(client: TestClient, mo
                 db.delete(log_row)
             db.commit()
         public_mod._invalidate_public_cache()
+
+
+def test_bing_verification_and_seo_endpoints(client: TestClient):
+    home = client.get("/")
+    assert home.status_code == 200
+    head_html = home.text.split("</head>")[0]
+    assert 'name="msvalidate.01" content="C63BAF5EF61145E9823479454438B680"' in head_html
+    assert 'rel="canonical"' in head_html
+
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    assert "Sitemap:" in robots.text and "/sitemap.xml" in robots.text
+
+    sitemap = client.get("/sitemap.xml")
+    assert sitemap.status_code == 200
+    assert "<urlset" in sitemap.text
+    assert "/privacy</loc>" in sitemap.text

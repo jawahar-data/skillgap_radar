@@ -3,9 +3,9 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
@@ -109,6 +109,39 @@ def create_app() -> FastAPI:
             media_type="text/html",
             headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
         )
+
+    def _public_base_url(request: Request) -> str:
+        from html import escape
+
+        proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+        if proto not in ("http", "https"):
+            proto = "https"
+        host = request.headers.get("x-forwarded-host", request.url.netloc).split(",")[0].strip()
+        safe_host = escape(host, quote=True)
+        return f"{proto}://{safe_host}".rstrip("/")
+
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots_txt(request: Request):
+        base = _public_base_url(request)
+        body = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Disallow: /api/\n"
+            f"Sitemap: {base}/sitemap.xml\n"
+        )
+        return PlainTextResponse(body, media_type="text/plain")
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap_xml(request: Request):
+        base = _public_base_url(request)
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"  <url><loc>{base}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n"
+            f"  <url><loc>{base}/privacy</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>\n"
+            "</urlset>\n"
+        )
+        return Response(content=xml, media_type="application/xml")
 
     @app.get("/health", tags=["System"])
     def health_check():
